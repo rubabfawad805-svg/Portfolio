@@ -1,34 +1,35 @@
 @import "tailwindcss";
 
 @theme {
-  --font-serif: "EB Garamond", "Times New Roman", Georgia, serif;
+  --font-serif: "Times New Roman", Times, Georgia, serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
+  /* Strict 2-color scholarly palette on crisp white: Deep Oxford Navy + Deep Burgundy */
   --color-canvas: #ffffff;
   --color-surface: #ffffff;
-  --color-surface-muted: #f7f7f7;
-  --color-ink: #1a1a1a;
-  --color-ink-secondary: #333333;
-  --color-ink-muted: #8e8e8e;
-  --color-rule: #e6e6e6;
-  --color-accent: #1a1a1a;
-  --color-accent-hover: #000000;
+  --color-surface-muted: #f4f6f9;
+  --color-ink: #0f2a4a;
+  --color-ink-secondary: #24364a;
+  --color-ink-muted: #526275;
+  --color-rule: #d5dce4;
+  --color-accent: #7a1f33;
+  --color-accent-hover: #5c1626;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
     background-color: #ffffff;
-    color: #1a1a1a;
-    font-family: var(--font-serif);
+    color: #0f2a4a;
+    font-family: "Times New Roman", Times, Georgia, serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   body {
     background-color: #ffffff;
-    color: #1a1a1a;
+    color: #0f2a4a;
     overflow-x: hidden;
   }
 
@@ -37,7 +38,7 @@
   }
 
   *:focus-visible {
-    outline: 1.5px solid #1a1a1a;
+    outline: 2px solid #7a1f33;
     outline-offset: 3px;
   }
 
@@ -57,7 +58,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Classic scholarly square bullet */
+.font-times {
+  font-family: "Times New Roman", Times, Georgia, serif;
+}
+
+/* Classic scholarly square bullet in Oxford Navy */
 .academic-list {
   list-style: none;
   padding-left: 0;
@@ -73,12 +78,12 @@
   position: absolute;
   left: 0.1rem;
   top: 0.62em;
-  width: 4px;
-  height: 4px;
-  background-color: #1a1a1a;
+  width: 4.5px;
+  height: 4.5px;
+  background-color: #7a1f33;
 }
 
-/* Subtle gallery slide reveal */
+/* Subtle section reveal */
 @keyframes slideFade {
   from {
     opacity: 0;

@@ -664,12 +664,37 @@ export default function App() {
   const goToSlide = (id: SlideId) => {
     setActiveSlide(id);
     setMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const target = document.getElementById(id);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
-  const currentIdx = SLIDES.findIndex((s) => s.id === activeSlide);
-  const prevSlide = currentIdx > 0 ? SLIDES[currentIdx - 1] : null;
-  const nextSlide = currentIdx < SLIDES.length - 1 ? SLIDES[currentIdx + 1] : null;
+  // Update highlighted top-nav item automatically as the visitor scrolls down the page
+  useEffect(() => {
+    const ids = SLIDES.map((s) => s.id);
+    const elements = ids
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+    if (elements.length === 0 || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]?.target.id) {
+          setActiveSlide(visible[0].target.id as SlideId);
+        }
+      },
+      { rootMargin: '-18% 0px -65% 0px', threshold: 0.01 }
+    );
+
+    for (const el of elements) observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const handleObsessionsChange = (val: string) => {
     setObsessions(val);
@@ -691,20 +716,20 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-canvas text-ink flex flex-col">
-      {/* Whisper-quiet single-row header matching the reference PDF */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm">
+      {/* Clean single-row sticky navigation bar for one-page scrolling */}
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-rule">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-8 px-6 sm:px-10">
           <button
             type="button"
             onClick={() => goToSlide('home')}
-            className="font-sans text-[15px] font-medium text-[#9e9e9e] hover:text-ink transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="font-times text-[17px] font-bold tracking-[0.02em] text-ink hover:text-accent transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {PROFILE.name}
           </button>
 
           <nav
-            className="hidden md:flex items-center gap-6 lg:gap-7 font-sans text-[12.5px] text-[#8f8f8f]"
-            aria-label="Portfolio slides"
+            className="hidden md:flex items-center gap-6 lg:gap-7 font-times text-[14.5px] text-ink-muted"
+            aria-label="Page sections"
           >
             {SLIDES.slice(0, SLIDES.length - 1).map((slide) => {
               const isActive = activeSlide === slide.id;
@@ -713,10 +738,10 @@ export default function App() {
                   key={slide.id}
                   type="button"
                   onClick={() => goToSlide(slide.id)}
-                  aria-current={isActive ? 'page' : undefined}
+                  aria-current={isActive ? 'location' : undefined}
                   className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
-                      ? 'text-ink underline underline-offset-4'
+                      ? 'text-accent font-bold underline decoration-accent decoration-2 underline-offset-4'
                       : 'hover:text-ink'
                   }`}
                 >
@@ -730,11 +755,11 @@ export default function App() {
             <button
               type="button"
               onClick={() => goToSlide('cv')}
-              aria-current={activeSlide === 'cv' ? 'page' : undefined}
-              className={`hidden md:inline-block font-sans text-[12.5px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              aria-current={activeSlide === 'cv' ? 'location' : undefined}
+              className={`hidden md:inline-block font-times text-[14px] px-3.5 py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeSlide === 'cv'
-                  ? 'text-ink underline underline-offset-4 font-medium'
-                  : 'text-[#8f8f8f] hover:text-ink'
+                  ? 'bg-accent text-white font-bold'
+                  : 'bg-ink text-white hover:bg-accent'
               }`}
             >
               CV
@@ -744,7 +769,7 @@ export default function App() {
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileMenuOpen}
-              className="md:hidden p-2 text-ink-secondary hover:text-ink cursor-pointer"
+              className="md:hidden p-2 text-ink hover:text-accent cursor-pointer"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -753,8 +778,8 @@ export default function App() {
 
         {mobileMenuOpen && (
           <nav
-            className="md:hidden border-t border-rule bg-white px-6 py-4 space-y-1 font-sans text-sm"
-            aria-label="Mobile portfolio slides"
+            className="md:hidden border-t border-rule bg-white px-6 py-4 space-y-1 font-times text-[15px]"
+            aria-label="Mobile page sections"
           >
             {SLIDES.map((slide) => (
               <button
@@ -762,7 +787,9 @@ export default function App() {
                 type="button"
                 onClick={() => goToSlide(slide.id)}
                 className={`block w-full text-left py-2 cursor-pointer ${
-                  activeSlide === slide.id ? 'text-ink font-medium underline underline-offset-4' : 'text-[#6f6f6f]'
+                  activeSlide === slide.id
+                    ? 'text-accent font-bold underline decoration-accent underline-offset-4'
+                    : 'text-ink-secondary hover:text-ink'
                 }`}
               >
                 {slide.label}
@@ -773,162 +800,176 @@ export default function App() {
       </header>
 
       <main className="flex-1 w-full">
-        {/* ================= SLIDE 1: HOME ================= */}
-        {activeSlide === 'home' && (
-          <div key="home" className="slide-enter">
-            {/* Opening minimal identity band echoing Page 1 of the reference PDF */}
-            <section className="mx-auto max-w-[920px] px-6 sm:px-10 pt-10 pb-8 sm:pt-14 sm:pb-10">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10 sm:mb-12">
-                <div>
-                  <h1 className="font-serif text-[16px] sm:text-[18px] font-normal tracking-[0.04em] text-[#7a7a7a]">
-                    Rubab <span className="tracking-[0.08em]">FAWAD</span>
-                  </h1>
-                  <p className="mt-1 font-serif text-[13.5px] text-[#8f8f8f] flex flex-wrap items-center gap-x-2.5 gap-y-0.5 tabular-nums">
-                    <a
-                      href={`tel:${PROFILE.phone.replace(/\s+/g, '')}`}
-                      className="hover:text-ink transition-colors"
-                    >
-                      {PROFILE.phone}
-                    </a>
-                    <span aria-hidden="true">·</span>
-                    <a
-                      href={`mailto:${PROFILE.email}`}
-                      className="hover:text-ink transition-colors"
-                    >
-                      {PROFILE.email}
-                    </a>
-                    <span aria-hidden="true">·</span>
-                    <a
-                      href={PROFILE.linkedin}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="underline hover:text-ink transition-colors"
-                    >
-                      LinkedIn
-                    </a>
-                  </p>
-                </div>
-
-                {/* Subtle monochrome circular academic links matching Page 1 */}
-                <div className="flex items-center gap-3.5" aria-label="Academic links">
+        {/* ================= SECTION 1: HOME ================= */}
+        <div id="home" className="scroll-mt-20 font-times">
+          {/* Two-color Oxford Navy + Burgundy identity band with small portrait side by side with About Me */}
+          <section className="mx-auto max-w-[920px] px-6 sm:px-10 pt-10 pb-8 sm:pt-14 sm:pb-10">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b-2 border-ink">
+              <div>
+                <h1 className="text-[28px] sm:text-[34px] font-bold tracking-[0.02em] leading-tight text-ink">
+                  Rubab <span className="text-accent tracking-[0.05em]">FAWAD</span>
+                </h1>
+                <p className="mt-1 text-[14.5px] text-ink-muted flex flex-wrap items-center gap-x-2.5 gap-y-0.5 tabular-nums">
+                  <a
+                    href={`tel:${PROFILE.phone.replace(/\s+/g, '')}`}
+                    className="hover:text-accent transition-colors"
+                  >
+                    {PROFILE.phone}
+                  </a>
+                  <span aria-hidden="true">·</span>
                   <a
                     href={`mailto:${PROFILE.email}`}
-                    title="Email"
-                    aria-label="Email Rubab Fawad"
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-ink text-white hover:opacity-75 transition-opacity"
+                    className="hover:text-accent transition-colors"
                   >
-                    <Mail className="w-3 h-3" aria-hidden="true" />
+                    {PROFILE.email}
                   </a>
+                  <span aria-hidden="true">·</span>
                   <a
                     href={PROFILE.linkedin}
                     target="_blank"
                     rel="noopener noreferrer"
-                    title="LinkedIn"
-                    aria-label="LinkedIn profile"
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-ink text-white hover:opacity-75 transition-opacity"
+                    className="underline text-ink hover:text-accent transition-colors"
                   >
-                    <Linkedin className="w-3 h-3" aria-hidden="true" />
+                    LinkedIn
                   </a>
-                  <a
-                    href={PROFILE.github}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="GitHub"
-                    aria-label="GitHub profile"
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-ink text-white hover:opacity-75 transition-opacity"
-                  >
-                    <Github className="w-3 h-3" aria-hidden="true" />
-                  </a>
-                  <a
-                    href={PROFILE.stanfordPortfolio}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="Stanford PAI Portfolio"
-                    aria-label="Stanford PAI portfolio"
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-ink text-white font-serif text-[11px] font-semibold hover:opacity-75 transition-opacity"
-                  >
-                    P
-                  </a>
-                </div>
+                </p>
               </div>
 
-              {/* Iconic centered fine-art black-and-white portrait frame (Page 2) */}
-              <div className="mx-auto max-w-[680px]">
+              {/* High-contrast Oxford Navy circular links (hover Burgundy) */}
+              <div className="flex items-center gap-3" aria-label="Academic links">
+                <a
+                  href={`mailto:${PROFILE.email}`}
+                  title="Email"
+                  aria-label="Email Rubab Fawad"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-ink text-white hover:bg-accent transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                </a>
+                <a
+                  href={PROFILE.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="LinkedIn"
+                  aria-label="LinkedIn profile"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-ink text-white hover:bg-accent transition-colors"
+                >
+                  <Linkedin className="w-3.5 h-3.5" aria-hidden="true" />
+                </a>
+                <a
+                  href={PROFILE.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="GitHub"
+                  aria-label="GitHub profile"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-ink text-white hover:bg-accent transition-colors"
+                >
+                  <Github className="w-3.5 h-3.5" aria-hidden="true" />
+                </a>
+                <a
+                  href={PROFILE.stanfordPortfolio}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Stanford PAI Portfolio"
+                  aria-label="Stanford PAI portfolio"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-accent text-white text-[12px] font-bold hover:bg-ink transition-colors"
+                >
+                  P
+                </a>
+              </div>
+            </div>
+
+            {/* Small portrait placed side by side with About Me */}
+            <div className="mt-9 grid grid-cols-1 md:grid-cols-[220px_1fr] gap-7 sm:gap-9 items-start">
+              <div className="mx-auto md:mx-0 w-[200px] sm:w-[220px] shrink-0 border-2 border-ink p-1 bg-white">
                 <PhotoSlot
                   storageKey="rf_portrait"
                   alt="Portrait of Rubab Fawad"
                   variant="portrait"
-                  aspectClass="aspect-[20/19]"
-                  label="Replace portrait"
-                  grayscale
+                  aspectClass="aspect-[4/5]"
                   defaultSrc="/assets/aistudio/WhatsApp_Image_2026-12-22_at_2.17.27_AM_a471e90e.jpeg"
                   value={photos['rf_portrait'] ?? null}
-                  onImageChange={(val) => setPhoto('rf_portrait', val)}
+                  onOpenLightbox={() =>
+                    openLightbox(
+                      [
+                        {
+                          src:
+                            photos['rf_portrait'] ??
+                            '/assets/aistudio/WhatsApp_Image_2026-12-22_at_2.17.27_AM_a471e90e.jpeg',
+                          alt: 'Portrait of Rubab Fawad',
+                          title: 'Rubab Fawad',
+                        },
+                      ],
+                      0
+                    )
+                  }
                 />
               </div>
-            </section>
 
-            {/* Classic narrow academic reading column echoing Page 3 */}
-            <section className="mx-auto max-w-[820px] px-6 sm:px-10 pt-10 sm:pt-14 pb-12">
-              <div className="border-t border-rule pt-8">
-                <h2 className="text-[15.5px] font-semibold underline text-ink">
+              <div>
+                <h2 className="text-[18px] font-bold text-ink underline decoration-accent decoration-2 underline-offset-4">
                   About Me:
                 </h2>
 
-                <div className="mt-4 space-y-4 text-[15.5px] leading-[1.72] text-ink-secondary">
-                  <p>
-                    I am a <strong className="font-semibold text-ink">prospective graduate student</strong> actively seeking research opportunities, and an Organic Chemistry graduate from{' '}
-                    <button
-                      type="button"
-                      onClick={() => goToSlide('research')}
-                      className="underline text-ink hover:opacity-70 cursor-pointer"
-                    >
-                      Quaid-i-Azam University (QAU)
-                    </button>
-                    , Islamabad. I have had the opportunity to work at the intersection of{' '}
-                    <strong className="font-semibold text-ink">
-                      organic synthesis, computer-aided drug design (CADD), and carbon-dot nanomedicine
-                    </strong>
-                    , with a focus on molecular docking, ADMET profiling, and AI-assisted modeling—and I am equally eager to explore adjacent and emerging fields at the same time.
-                  </p>
+                  <div className="mt-3.5 space-y-3.5 text-[15.5px] leading-[1.7] text-ink-secondary">
+                    <p>
+                      I am a <strong className="font-bold text-ink">prospective graduate student</strong> actively seeking research opportunities, and an Organic Chemistry graduate from{' '}
+                      <button
+                        type="button"
+                        onClick={() => goToSlide('research')}
+                        className="underline text-ink hover:opacity-70 cursor-pointer"
+                      >
+                        Quaid-i-Azam University (QAU)
+                      </button>
+                      , Islamabad. I have had the opportunity to work at the intersection of{' '}
+                      <strong className="font-bold text-ink">
+                        organic synthesis, computer-aided drug design (CADD), and carbon-dot nanomedicine
+                      </strong>
+                      , with a focus on molecular docking, ADMET profiling, and AI-assisted modeling—and I am equally eager to explore adjacent and emerging fields at the same time.
+                    </p>
 
-                  <p>
-                    I completed an intensive two-semester Advanced Organic Synthesis Lab synthesizing heterocyclic derivatives and polymers, served as a Research Intern at{' '}
-                    <button
-                      type="button"
-                      onClick={() => goToSlide('research')}
-                      className="underline text-ink hover:opacity-70 cursor-pointer"
-                    >
-                      The Insilico Lab
-                    </button>{' '}
-                    and the{' '}
-                    <button
-                      type="button"
-                      onClick={() => goToSlide('research')}
-                      className="underline text-ink hover:opacity-70 cursor-pointer"
-                    >
-                      Multiomics Global Research Community
-                    </button>
-                    , and placed <strong className="font-semibold text-ink">2nd Rank Nationwide</strong> (99/100, Gold Award) in the National Chemistry Olympiad.
-                  </p>
+                    <p>
+                      I completed an intensive two-semester Advanced Organic Synthesis Lab synthesizing heterocyclic derivatives and polymers, served as a Research Intern at{' '}
+                      <button
+                        type="button"
+                        onClick={() => goToSlide('research')}
+                        className="underline text-ink hover:opacity-70 cursor-pointer"
+                      >
+                        The Insilico Lab
+                      </button>{' '}
+                      and the{' '}
+                      <button
+                        type="button"
+                        onClick={() => goToSlide('research')}
+                        className="underline text-ink hover:opacity-70 cursor-pointer"
+                      >
+                        Multiomics Global Research Community
+                      </button>
+                      , and placed <strong className="font-bold text-ink">2nd Rank Nationwide</strong> (99/100, Gold Award) in the National Chemistry Olympiad.
+                    </p>
 
-                  <p>
-                    I also taught <em>Probability for Artificial Intelligence</em> as a Section Leader at{' '}
-                    <a
-                      href={PROFILE.stanfordPortfolio}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="underline text-ink hover:opacity-70"
-                    >
-                      Stanford Code in Place
-                    </a>{' '}
-                    (selected among the top 500 of 2,700 global applicants). While I am grateful for the research foundation I have built in these fields, I remain open to new directions and collaborations that bridge experimental science, computation, and real-world impact.
-                  </p>
+                    <p>
+                      I also taught <em>Probability for Artificial Intelligence</em> as a Section Leader at{' '}
+                      <a
+                        href={PROFILE.stanfordPortfolio}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline text-ink hover:opacity-70"
+                      >
+                        Stanford Code in Place
+                      </a>{' '}
+                      (selected among the top 500 of 2,700 global applicants). While I am grateful for the research foundation I have built in these fields, I remain open to new directions and collaborations that bridge experimental science, computation, and real-world impact.
+                    </p>
+                  </div>
                 </div>
+              </div>
+            </section>
 
-                {/* PUBLICATIONS (2026) — square bullets & underlined titles matching Page 3 */}
-                <div className="mt-12">
-                  <h2 className="text-[15.5px] font-semibold uppercase tracking-[0.02em] underline text-ink">
+            {/* Classic narrow academic reading column matching reference PDF */}
+            <section className="mx-auto max-w-[920px] px-6 sm:px-10 pt-8 pb-12">
+              <div className="border-t border-rule pt-8">
+                {/* PUBLICATIONS (2026) */}
+                <div>
+                  <h2 className="text-[15.5px] font-bold uppercase tracking-[0.02em] underline text-ink">
                     Publications (2026)
                   </h2>
 
@@ -957,9 +998,9 @@ export default function App() {
                   </ul>
                 </div>
 
-                {/* PRESENTATIONS & REPORTS (2026) — properly separated from peer-reviewed publication */}
+                {/* PRESENTATIONS & REPORTS (2026) */}
                 <div className="mt-9">
-                  <h2 className="text-[15.5px] font-semibold uppercase tracking-[0.02em] underline text-ink">
+                  <h2 className="text-[15.5px] font-bold uppercase tracking-[0.02em] underline text-ink">
                     Presentations &amp; Reports (2026)
                   </h2>
 
@@ -1006,9 +1047,9 @@ export default function App() {
                 </div>
 
                 {/* Warm personal closing echoing Page 4 */}
-                <div className="mt-12 space-y-5 text-[15.5px] leading-[1.72] text-ink-secondary">
+                <div className="mt-12 space-y-5 text-[15.5px] leading-[1.7] text-ink-secondary">
                   <p>
-                    I enjoy learning across disciplines—whether synthesizing new molecules, debugging computational pipelines, reading literature, or organizing campus science events. Explore the slides above for my{' '}
+                    I enjoy learning across disciplines—whether synthesizing new molecules, debugging computational pipelines, reading literature, or organizing campus science events. Scroll below for my{' '}
                     <button
                       type="button"
                       onClick={() => goToSlide('research')}
@@ -1044,14 +1085,14 @@ export default function App() {
                   </p>
 
                   <div>
-                    <h3 className="text-[15px] font-semibold underline text-ink">
+                    <h3 className="text-[15px] font-bold underline text-ink">
                       Obsessions:
                     </h3>
                     <p className="mt-1.5">{obsessions}</p>
                   </div>
 
                   <div>
-                    <h3 className="text-[15px] font-semibold underline text-ink">
+                    <h3 className="text-[15px] font-bold underline text-ink">
                       Favorite Quote:
                     </h3>
                     <p className="mt-1.5 italic text-ink-secondary">{favoriteQuote}</p>
@@ -1060,14 +1101,12 @@ export default function App() {
               </div>
             </section>
           </div>
-        )}
 
-        {/* ================= SLIDE 2: RESEARCH ================= */}
-        {activeSlide === 'research' && (
-          <div key="research" className="slide-enter mx-auto max-w-[820px] px-6 sm:px-10 pt-10 sm:pt-14 pb-12">
-            <h1 className="text-[28px] sm:text-[34px] font-normal tracking-[0.02em] text-ink">
+        {/* ================= SECTION 2: RESEARCH ================= */}
+        <div id="research" className="scroll-mt-20 border-t border-rule mx-auto max-w-[920px] px-6 sm:px-10 pt-14 pb-12">
+            <h2 className="text-[26px] sm:text-[31px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
               Research &amp; Projects
-            </h1>
+            </h2>
             <p className="mt-2 text-[15.5px] italic text-ink-muted">
               Computational drug design, nanomedicine, synthetic organic chemistry, and applied AI.
             </p>
@@ -1256,30 +1295,17 @@ export default function App() {
                 </div>
               </div>
             </div>
-          </div>
-        )}
+        </div>
 
-        {/* ================= SLIDE 3: UNDERGRAD LAB GALLERY (IMAGES ONLY) ================= */}
-        {activeSlide === 'lab-gallery' && (
-          <div key="lab-gallery" className="slide-enter mx-auto max-w-[1040px] px-6 sm:px-10 pt-10 sm:pt-14 pb-12">
-            <div className="flex flex-wrap items-baseline justify-between gap-4">
-              <div>
-                <h1 className="text-[28px] sm:text-[34px] font-normal tracking-[0.02em] text-ink">
-                  Undergraduate Research Labs
-                </h1>
-                <p className="mt-1.5 text-[15px] italic text-ink-muted">
-                  Quaid-i-Azam University — {labFrameCount} image frames
-                </p>
-              </div>
-              {labFrameCount < 24 && (
-                <button
-                  type="button"
-                  onClick={addLabFrame}
-                  className="font-sans text-[12px] text-ink-secondary underline underline-offset-4 hover:text-ink transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  + Add image frame
-                </button>
-              )}
+        {/* ================= SECTION 3: UNDERGRAD LAB GALLERY ================= */}
+        <div id="lab-gallery" className="scroll-mt-20 border-t border-rule mx-auto max-w-[1040px] px-6 sm:px-10 pt-14 pb-12">
+            <div>
+              <h2 className="text-[26px] sm:text-[31px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
+                Undergraduate Research Labs
+              </h2>
+              <p className="mt-1.5 text-[15px] italic text-ink-muted">
+                Quaid-i-Azam University
+              </p>
             </div>
 
             <div className="mt-9 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1335,15 +1361,13 @@ export default function App() {
                 });
               })()}
             </div>
-          </div>
-        )}
+        </div>
 
-        {/* ================= SLIDE 4: ACHIEVEMENTS ================= */}
-        {activeSlide === 'achievements' && (
-          <div key="achievements" className="slide-enter mx-auto max-w-[820px] px-6 sm:px-10 pt-10 sm:pt-14 pb-12">
-            <h1 className="text-[28px] sm:text-[34px] font-normal tracking-[0.02em] text-ink">
+        {/* ================= SECTION 4: ACHIEVEMENTS ================= */}
+        <div id="achievements" className="scroll-mt-20 border-t border-rule mx-auto max-w-[920px] px-6 sm:px-10 pt-14 pb-12">
+            <h2 className="text-[26px] sm:text-[31px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
               Achievements &amp; Training
-            </h1>
+            </h2>
             <p className="mt-2 text-[15.5px] italic text-ink-muted">
               Academic honors, national awards, scientific conferences, and specialized coursework.
             </p>
@@ -1508,15 +1532,13 @@ export default function App() {
                 </ul>
               </div>
             </div>
-          </div>
-        )}
+        </div>
 
-        {/* ================= SLIDE 4: TEACHING & TALKS ================= */}
-        {activeSlide === 'teaching' && (
-          <div key="teaching" className="slide-enter mx-auto max-w-[820px] px-6 sm:px-10 pt-10 sm:pt-14 pb-12">
-            <h1 className="text-[28px] sm:text-[34px] font-normal tracking-[0.02em] text-ink">
+        {/* ================= SECTION 5: TEACHING & TALKS ================= */}
+        <div id="teaching" className="scroll-mt-20 border-t border-rule mx-auto max-w-[920px] px-6 sm:px-10 pt-14 pb-12">
+            <h2 className="text-[26px] sm:text-[31px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
               Teaching, Talks &amp; Service
-            </h1>
+            </h2>
             <p className="mt-2 text-[15.5px] italic text-ink-muted">
               Mentoring international cohorts, academic presentations, and campus leadership.
             </p>
@@ -1659,15 +1681,13 @@ export default function App() {
                 </ul>
               </div>
             </div>
-          </div>
-        )}
+        </div>
 
-        {/* ================= SLIDE 5: HOBBY & PHOTOGRAPHY ================= */}
-        {activeSlide === 'hobbies' && (
-          <div key="hobbies" className="slide-enter mx-auto max-w-[820px] px-6 sm:px-10 pt-10 sm:pt-14 pb-12">
-            <h1 className="text-[28px] sm:text-[34px] font-normal tracking-[0.02em] text-ink">
+        {/* ================= SECTION 6: HOBBY & PHOTOGRAPHY ================= */}
+        <div id="hobbies" className="scroll-mt-20 border-t border-rule mx-auto max-w-[920px] px-6 sm:px-10 pt-14 pb-12">
+            <h2 className="text-[26px] sm:text-[31px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
               Hobby &amp; Photography
-            </h1>
+            </h2>
             <p className="mt-2 text-[15.5px] italic text-ink-muted">
               Photography, reading, visual storytelling, and the quiet moments beyond the laboratory.
             </p>
@@ -1796,26 +1816,13 @@ export default function App() {
 
                   return (
                     <div key={collection.id} className="pt-8 border-t border-rule">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-                        <div>
-                          <h3 className="text-[15.5px] font-semibold text-ink">
-                            {collection.title}
-                          </h3>
-                          <span className="text-[13px] italic text-ink-muted">
-                            {collection.subtitle}
-                          </span>
-                        </div>
-                        {collection.count < 24 && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              addCollectionFrame(collection.id, collection.isCustom)
-                            }
-                            className="font-sans text-[11.5px] text-ink-secondary underline underline-offset-4 hover:text-ink transition-colors cursor-pointer whitespace-nowrap"
-                          >
-                            + Add frame ({collection.count})
-                          </button>
-                        )}
+                      <div className="mb-4">
+                        <h3 className="text-[15.5px] font-semibold text-ink">
+                          {collection.title}
+                        </h3>
+                        <span className="text-[13px] italic text-ink-muted">
+                          {collection.subtitle}
+                        </span>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
@@ -1846,49 +1853,6 @@ export default function App() {
                     </div>
                   );
                 })}
-
-                {/* Add custom photography category (e.g. Travel, Skies, Macro, Food) */}
-                <div className="pt-6 border-t border-rule">
-                  {!addingCategory ? (
-                    <button
-                      type="button"
-                      onClick={() => setAddingCategory(true)}
-                      className="font-sans text-[12px] text-ink-secondary underline underline-offset-4 hover:text-ink transition-colors cursor-pointer"
-                    >
-                      + Add another photography category (e.g., Skies, Travel, Macro)
-                    </button>
-                  ) : (
-                    <form
-                      onSubmit={handleAddCustomCategory}
-                      className="flex flex-wrap items-center gap-3 font-sans text-xs"
-                    >
-                      <input
-                        type="text"
-                        value={newCategoryTitle}
-                        onChange={(e) => setNewCategoryTitle(e.target.value)}
-                        placeholder="Category name (e.g., Skies, Streets)"
-                        className="border-b border-ink bg-transparent py-1.5 text-sm font-serif text-ink focus:outline-none min-w-[220px]"
-                        autoFocus
-                      />
-                      <button
-                        type="submit"
-                        className="bg-ink px-3.5 py-1.5 text-white hover:bg-black transition-colors cursor-pointer whitespace-nowrap"
-                      >
-                        Add category
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAddingCategory(false);
-                          setNewCategoryTitle('');
-                        }}
-                        className="text-ink-muted hover:text-ink cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                    </form>
-                  )}
-                </div>
               </div>
             </div>
 
@@ -1980,7 +1944,7 @@ export default function App() {
                 <ul className="academic-list space-y-2.5">
                   <li>
                     <strong className="font-semibold text-ink">Photography:</strong>{' '}
-                    Observing light, quiet landscapes, study spaces, and everyday scientific beauty through a calm minimalist lens. (Replace the three sample photographs above with your own shots anytime.)
+                    Observing light, quiet landscapes, study spaces, and everyday scientific beauty through a calm minimalist lens.
                   </li>
                   <li>
                     <strong className="font-semibold text-ink">Reading — Webtoons, Novels, Fiction &amp; Psychology:</strong>{' '}
@@ -1995,52 +1959,33 @@ export default function App() {
 
               <div className="border-t border-rule pt-8 space-y-6">
                 <div>
-                  <label
-                    htmlFor="obsessions-input"
-                    className="block text-[15.5px] font-semibold underline text-ink mb-2"
-                  >
+                  <h3 className="text-[15.5px] font-semibold underline text-ink mb-2">
                     Obsessions:
-                  </label>
-                  <textarea
-                    id="obsessions-input"
-                    rows={2}
-                    value={obsessions}
-                    onChange={(e) => handleObsessionsChange(e.target.value)}
-                    className="w-full bg-transparent border-b border-rule py-2 text-[15.5px] leading-relaxed text-ink-secondary focus:border-ink focus:outline-none resize-none"
-                  />
-                  <p className="mt-1 font-sans text-[11px] text-ink-muted">
-                    Editable personal note — saved in your browser and reflected on the Home slide.
+                  </h3>
+                  <p className="text-[15.5px] leading-relaxed text-ink-secondary">
+                    {obsessions}
                   </p>
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="quote-input"
-                    className="block text-[15.5px] font-semibold underline text-ink mb-2"
-                  >
+                  <h3 className="text-[15.5px] font-semibold underline text-ink mb-2">
                     Favorite Quote:
-                  </label>
-                  <textarea
-                    id="quote-input"
-                    rows={2}
-                    value={favoriteQuote}
-                    onChange={(e) => handleQuoteChange(e.target.value)}
-                    className="w-full bg-transparent border-b border-rule py-2 text-[15.5px] italic leading-relaxed text-ink-secondary focus:border-ink focus:outline-none resize-none"
-                  />
+                  </h3>
+                  <p className="text-[15.5px] italic leading-relaxed text-ink-secondary">
+                    {favoriteQuote}
+                  </p>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+        </div>
 
-        {/* ================= SLIDE 6: CV ================= */}
-        {activeSlide === 'cv' && (
-          <div key="cv" className="slide-enter mx-auto max-w-[920px] px-6 sm:px-10 pt-10 sm:pt-14 pb-12">
+        {/* ================= SECTION 7: CV ================= */}
+        <div id="cv" className="scroll-mt-20 border-t border-rule mx-auto max-w-[920px] px-6 sm:px-10 pt-14 pb-16">
             <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-4 pb-6 border-b border-rule">
               <div>
-                <h1 className="text-[28px] sm:text-[34px] font-normal tracking-[0.02em] text-ink">
+                <h2 className="text-[26px] sm:text-[31px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
                   Curriculum Vitae
-                </h1>
+                </h2>
                 <p className="mt-1 text-[14.5px] italic text-ink-muted">
                   {PROFILE.name} — Updated 2026
                 </p>
@@ -2074,64 +2019,44 @@ export default function App() {
               />
             </div>
           </div>
-        )}
       </main>
 
-      {/* Whisper-quiet slide navigation & email footer matching Page 4 */}
-      <footer className="mx-auto w-full max-w-[820px] px-6 sm:px-10 pt-4 pb-14">
-        <div className="border-t border-rule pt-6 flex items-center justify-between gap-4 font-sans text-[12px] text-[#8f8f8f]">
-          <div>
-            {prevSlide ? (
-              <button
-                type="button"
-                onClick={() => goToSlide(prevSlide.id)}
-                className="inline-flex items-center gap-1.5 hover:text-ink transition-colors cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-                {prevSlide.label}
-              </button>
-            ) : (
-              <span />
-            )}
-          </div>
-          <div>
-            {nextSlide && (
-              <button
-                type="button"
-                onClick={() => goToSlide(nextSlide.id)}
-                className="inline-flex items-center gap-1.5 hover:text-ink transition-colors cursor-pointer"
-              >
-                {nextSlide.label}
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        </div>
+      {/* Clean single-page academic footer */}
+      <footer className="mx-auto w-full max-w-[920px] px-6 sm:px-10 pt-4 pb-14">
+        <div className="border-t-2 border-ink pt-6 flex flex-wrap items-center justify-between gap-4 font-times text-[14.5px] text-ink-muted">
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>
+              E-mail:{' '}
+              <a href={`mailto:${PROFILE.email}`} className="text-ink hover:text-accent transition-colors">
+                {PROFILE.email}
+              </a>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="tabular-nums">
+              Phone:{' '}
+              <a href={`tel:${PROFILE.phone.replace(/\s+/g, '')}`} className="text-ink hover:text-accent transition-colors">
+                {PROFILE.phone}
+              </a>
+            </span>
+            <span aria-hidden="true">·</span>
+            <a
+              href={PROFILE.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline text-ink hover:text-accent transition-colors"
+            >
+              LinkedIn
+            </a>
+          </p>
 
-        <p className="mt-6 font-serif text-[14.5px] text-[#9e9e9e] flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span>
-            E-mail:{' '}
-            <a href={`mailto:${PROFILE.email}`} className="hover:text-ink transition-colors">
-              {PROFILE.email}
-            </a>
-          </span>
-          <span aria-hidden="true">·</span>
-          <span className="tabular-nums">
-            Phone:{' '}
-            <a href={`tel:${PROFILE.phone.replace(/\s+/g, '')}`} className="hover:text-ink transition-colors">
-              {PROFILE.phone}
-            </a>
-          </span>
-          <span aria-hidden="true">·</span>
-          <a
-            href={PROFILE.linkedin}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline hover:text-ink transition-colors"
+          <button
+            type="button"
+            onClick={() => goToSlide('home')}
+            className="text-accent font-bold underline decoration-accent/60 underline-offset-4 hover:text-ink transition-colors cursor-pointer"
           >
-            LinkedIn
-          </a>
-        </p>
+            Back to top ↑
+          </button>
+        </div>
       </footer>
 
       <BibtexModal publication={activeBibtex} onClose={() => setActiveBibtex(null)} />
