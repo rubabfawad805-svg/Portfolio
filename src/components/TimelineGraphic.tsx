@@ -82,7 +82,7 @@ export const TimelineGraphic: React.FC = () => {
 
   return (
     <figure className="w-full">
-      <div className="w-full overflow-x-auto bg-[#7c8c96]">
+      <div className="w-full overflow-x-auto bg-[#132e4f] border border-rule">
         <svg
           viewBox="0 0 960 440"
           className="w-full min-w-[680px] h-auto block"
@@ -90,31 +90,32 @@ export const TimelineGraphic: React.FC = () => {
           aria-label="Academic timeline from 2022 to graduate studies"
         >
           <defs>
-            <linearGradient id="horizonSky" x1="0" y1="0" x2="1" y2="0.4">
-              <stop offset="0%" stopColor="#6c7d87" />
-              <stop offset="55%" stopColor="#8697a0" />
-              <stop offset="100%" stopColor="#9aa7ae" />
+            <linearGradient id="horizonSky" x1="0" y1="0" x2="1" y2="0.45">
+              <stop offset="0%" stopColor="#132e4f" />
+              <stop offset="55%" stopColor="#1f4068" />
+              <stop offset="100%" stopColor="#2e527d" />
             </linearGradient>
             <linearGradient id="waterFade" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#72828b" />
-              <stop offset="100%" stopColor="#66767f" />
+              <stop offset="0%" stopColor="#163458" />
+              <stop offset="100%" stopColor="#0f2642" />
             </linearGradient>
           </defs>
 
-          {/* Serene calm atmospheric sky */}
+          {/* Calm Oxford Navy dusk sky and horizon */}
           <rect x="0" y="0" width="960" height="440" fill="url(#horizonSky)" />
-          <rect x="0" y="182" width="960" height="258" fill="url(#waterFade)" fillOpacity="0.65" />
+          <rect x="0" y="182" width="960" height="258" fill="url(#waterFade)" fillOpacity="0.72" />
 
-          {/* Minimalist sun disc & mountain ridge echoing the calm visual mood of Page 3 */}
-          <circle cx="146" cy="116" r="56" fill="#d45b4a" fillOpacity="0.88" />
+          {/* Minimalist Deep Burgundy sun disc & layered navy mountain ridge */}
+          <circle cx="146" cy="116" r="56" fill="#7a1f33" fillOpacity="0.92" />
+          <circle cx="146" cy="116" r="66" fill="#9c324a" fillOpacity="0.16" />
           <path
             d="M0 182 L76 130 L132 152 L198 118 L272 182 Z"
-            fill="#4d5c6e"
+            fill="#193454"
           />
           <path
             d="M0 182 L44 156 L94 170 L146 146 L216 182 Z"
-            fill="#3a4654"
-            fillOpacity="0.85"
+            fill="#0d223b"
+            fillOpacity="0.92"
           />
           <rect x="0" y="182" width="960" height="1" fill="#ffffff" fillOpacity="0.22" />
 
@@ -124,11 +125,11 @@ export const TimelineGraphic: React.FC = () => {
             y="112"
             textAnchor="middle"
             fill="#ffffff"
-            fillOpacity="0.95"
-            fontFamily="Plus Jakarta Sans, sans-serif"
-            fontSize="36"
-            fontWeight="400"
-            letterSpacing="0.14em"
+            fillOpacity="0.96"
+            fontFamily="Times New Roman, Times, Georgia, serif"
+            fontSize="38"
+            fontWeight="700"
+            letterSpacing="0.16em"
           >
             TIMELINE
           </text>
@@ -163,10 +164,10 @@ export const TimelineGraphic: React.FC = () => {
                     key={line}
                     x={m.x + 10}
                     y={214 + i * 16}
-                    fill="#14191e"
-                    fontFamily="Plus Jakarta Sans, sans-serif"
-                    fontSize="12"
-                    fontWeight="500"
+                    fill="#f2f6fa"
+                    fontFamily="Times New Roman, Times, Georgia, serif"
+                    fontSize="13"
+                    fontWeight="600"
                   >
                     {line}
                   </text>
@@ -183,12 +184,25 @@ export const TimelineGraphic: React.FC = () => {
                   strokeOpacity={isSelected ? 1 : 0.72}
                 />
 
-                {/* Top dot on horizontal axis */}
+                {/* Top dot on horizontal axis with crisp Burgundy active halo */}
+                {isSelected && (
+                  <circle
+                    cx={m.x}
+                    cy={182}
+                    r={11.5}
+                    fill="#7a1f33"
+                    fillOpacity="0.28"
+                    stroke="#7a1f33"
+                    strokeWidth="2"
+                  />
+                )}
                 <circle
                   cx={m.x}
                   cy={182}
                   r={isSelected ? 7.5 : 6}
-                  fill="#ffffff"
+                  fill={isSelected ? '#7a1f33' : '#ffffff'}
+                  stroke={isSelected ? '#ffffff' : 'none'}
+                  strokeWidth={isSelected ? 1.5 : 0}
                   fillOpacity={isSelected ? 1 : 0.96}
                 />
 
@@ -209,10 +223,10 @@ export const TimelineGraphic: React.FC = () => {
                     x={m.x}
                     y={m.stemEndY + 24}
                     textAnchor="middle"
-                    fill="#11161b"
-                    fontFamily="EB Garamond, Georgia, serif"
+                    fill="#ffffff"
+                    fontFamily="Times New Roman, Times, Georgia, serif"
                     fontSize="15.5"
-                    fontWeight="600"
+                    fontWeight="700"
                   >
                     {m.yearOrTag}
                   </text>
@@ -224,8 +238,8 @@ export const TimelineGraphic: React.FC = () => {
                     x={m.x}
                     y={m.stemEndY + 41 + i * 15}
                     textAnchor="middle"
-                    fill="#11161b"
-                    fontFamily="EB Garamond, Georgia, serif"
+                    fill="#d7e1ed"
+                    fontFamily="Times New Roman, Times, Georgia, serif"
                     fontSize="14"
                   >
                     {line}
@@ -237,10 +251,12 @@ export const TimelineGraphic: React.FC = () => {
         </svg>
       </div>
 
-      <figcaption className="mt-2.5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 text-[13px] text-ink-muted">
+      <figcaption className="mt-2.5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 font-times text-[14.5px] text-ink-muted">
         <span>
           {active ? (
-            <span className="text-ink-secondary">{active.detail}</span>
+            <span key={active.id} className="slide-enter inline-block text-ink-secondary">
+              {active.detail}
+            </span>
           ) : (
             <span>Select any milestone on the timeline to inspect details.</span>
           )}

@@ -64,18 +64,18 @@ export const BibtexModal: React.FC<BibtexModalProps> = ({ publication, onClose }
           {publication.bibtex}
         </pre>
 
-        <div className="mt-5 flex items-center justify-end gap-4 font-sans text-xs">
+        <div className="mt-5 flex items-center justify-end gap-4 font-times text-[14.5px]">
           <button
             type="button"
             onClick={onClose}
-            className="text-ink-secondary hover:text-ink cursor-pointer"
+            className="text-ink-secondary hover:text-accent transition-colors cursor-pointer"
           >
             Close
           </button>
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 bg-ink px-4 py-2 text-white hover:bg-black transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 bg-ink px-4 py-2 text-white hover:bg-accent transition-colors cursor-pointer whitespace-nowrap"
           >
             {copied ? (
               <>

@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
+  Check,
+  Copy,
   Download,
   ExternalLink,
   Github,
@@ -31,6 +34,8 @@ import { TimelineGraphic } from './components/TimelineGraphic';
 import { DockingChart } from './components/DockingChart';
 import { BibtexModal } from './components/BibtexModal';
 import { EditableCaption } from './components/EditableCaption';
+import { CvPdfViewer } from './components/CvPdfViewer';
+import { ScrollReveal } from './components/ScrollReveal';
 import { deleteStoredPhoto, loadAllStoredPhotos } from './lib/photoStore';
 
 type SlideId = 'home' | 'research' | 'lab-gallery' | 'achievements' | 'teaching' | 'hobbies' | 'cv';
@@ -296,6 +301,9 @@ function readStored(key: string): string | null {
 
 export default function App() {
   const [activeSlide, setActiveSlide] = useState<SlideId>('home');
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [showBackToTop, setShowBackToTop] = useState(false);
+  const [emailCopied, setEmailCopied] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeBibtex, setActiveBibtex] = useState<PublicationItem | null>(null);
   const [lightboxItems, setLightboxItems] = useState<
@@ -689,12 +697,42 @@ export default function App() {
           setActiveSlide(visible[0].target.id as SlideId);
         }
       },
-      { rootMargin: '-18% 0px -65% 0px', threshold: 0.01 }
+      { rootMargin: '-12% 0px -65% 0px', threshold: 0.01 }
     );
 
     for (const el of elements) observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  // Track smooth reading progress bar and back-to-top button visibility
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? Math.min(1, Math.max(0, scrollTop / docHeight)) : 0;
+      setScrollProgress(pct);
+      setShowBackToTop(scrollTop > 420);
+      if (scrollTop < 40) {
+        setActiveSlide('home');
+      } else if (docHeight > 0 && scrollTop >= docHeight - 24) {
+        setActiveSlide('cv');
+      }
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(PROFILE.email);
+      setEmailCopied(true);
+      window.setTimeout(() => setEmailCopied(false), 2000);
+    } catch {
+      // Fallback: open mailto if clipboard API is unavailable
+      window.location.href = `mailto:${PROFILE.email}`;
+    }
+  };
 
   const handleObsessionsChange = (val: string) => {
     setObsessions(val);
@@ -715,70 +753,43 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-canvas text-ink flex flex-col">
-      {/* Clean single-row sticky navigation bar for one-page scrolling */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-rule">
-        <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-8 px-6 sm:px-10">
+    <div className="min-h-screen bg-canvas text-ink flex flex-col md:flex-row">
+      {/* Razor-thin Burgundy reading progress bar across the top */}
+      <div
+        aria-hidden="true"
+        className="print:hidden fixed top-0 left-0 md:left-[240px] lg:left-[265px] right-0 h-[3px] z-50 pointer-events-none bg-transparent"
+      >
+        <div
+          className="h-full bg-accent origin-left transition-transform duration-150 ease-out"
+          style={{ transform: `scaleX(${scrollProgress})` }}
+        />
+      </div>
+
+      {/* Mobile-only compact sticky top navigation bar */}
+      <header className="print:hidden md:hidden sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-rule">
+        <div className="flex h-16 items-center justify-between gap-4 px-5">
           <button
             type="button"
             onClick={() => goToSlide('home')}
-            className="font-times text-[17px] font-bold tracking-[0.02em] text-ink hover:text-accent transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="font-times text-[20px] font-bold tracking-[0.02em] text-ink hover:text-accent transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            {PROFILE.name}
+            Rubab <span className="text-accent">FAWAD</span>
           </button>
 
-          <nav
-            className="hidden md:flex items-center gap-6 lg:gap-7 font-times text-[14.5px] text-ink-muted"
-            aria-label="Page sections"
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileMenuOpen}
+            className="p-2 text-ink hover:text-accent cursor-pointer"
           >
-            {SLIDES.slice(0, SLIDES.length - 1).map((slide) => {
-              const isActive = activeSlide === slide.id;
-              return (
-                <button
-                  key={slide.id}
-                  type="button"
-                  onClick={() => goToSlide(slide.id)}
-                  aria-current={isActive ? 'location' : undefined}
-                  className={`transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    isActive
-                      ? 'text-accent font-bold underline decoration-accent decoration-2 underline-offset-4'
-                      : 'hover:text-ink'
-                  }`}
-                >
-                  {slide.label}
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => goToSlide('cv')}
-              aria-current={activeSlide === 'cv' ? 'location' : undefined}
-              className={`hidden md:inline-block font-times text-[14px] px-3.5 py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeSlide === 'cv'
-                  ? 'bg-accent text-white font-bold'
-                  : 'bg-ink text-white hover:bg-accent'
-              }`}
-            >
-              CV
-            </button>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              aria-expanded={mobileMenuOpen}
-              className="md:hidden p-2 text-ink hover:text-accent cursor-pointer"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-          </div>
+            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
         </div>
 
         {mobileMenuOpen && (
           <nav
-            className="md:hidden border-t border-rule bg-white px-6 py-4 space-y-1 font-times text-[15px]"
+            className="border-t border-sidebar-rule bg-sidebar px-5 py-4 space-y-1 font-times text-[17px]"
             aria-label="Mobile page sections"
           >
             {SLIDES.map((slide) => (
@@ -786,10 +797,10 @@ export default function App() {
                 key={slide.id}
                 type="button"
                 onClick={() => goToSlide(slide.id)}
-                className={`block w-full text-left py-2 cursor-pointer ${
+                className={`block w-full text-left py-2 border-l-[4px] pl-3 cursor-pointer transition-colors ${
                   activeSlide === slide.id
-                    ? 'text-accent font-bold underline decoration-accent underline-offset-4'
-                    : 'text-ink-secondary hover:text-ink'
+                    ? 'border-accent bg-white text-ink font-bold'
+                    : 'border-transparent text-white/85 hover:text-white hover:bg-white/10'
                 }`}
               >
                 {slide.label}
@@ -799,88 +810,196 @@ export default function App() {
         )}
       </header>
 
+      {/* Desktop sticky left-side navigation rail */}
+      <aside
+        aria-label="Sidebar navigation"
+        className="print:hidden hidden md:flex md:w-[240px] lg:w-[265px] shrink-0 sticky top-0 h-screen border-r border-sidebar-rule bg-sidebar text-white flex-col justify-between overflow-y-auto"
+      >
+        <div>
+          <button
+            type="button"
+            onClick={() => goToSlide('home')}
+            className="block w-full text-left cursor-pointer group bg-white px-7 lg:px-9 pt-9 pb-6 border-b-[3px] border-accent"
+          >
+            <div className="font-times text-[30px] lg:text-[34px] font-bold leading-[1.06] tracking-[0.015em] text-ink group-hover:text-accent transition-colors">
+              Rubab
+              <span className="block text-accent tracking-[0.05em] group-hover:text-ink transition-colors">
+                FAWAD
+              </span>
+            </div>
+            <p className="mt-2 font-times text-[14.5px] italic text-ink-secondary leading-snug">
+              Chemistry &amp; AI
+            </p>
+          </button>
+
+          <div className="px-7 lg:px-9 pt-6">
+            <nav className="flex flex-col space-y-1.5 font-times" aria-label="Page sections">
+              {SLIDES.slice(0, SLIDES.length - 1).map((slide, idx) => {
+                const isActive = activeSlide === slide.id;
+                const num = String(idx + 1).padStart(2, '0');
+                return (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    onClick={() => goToSlide(slide.id)}
+                    aria-current={isActive ? 'location' : undefined}
+                    className={`group/nav w-full text-left py-2.5 text-[17.5px] lg:text-[18.5px] flex items-center gap-3 cursor-pointer border-l-[4px] pl-3.5 -ml-[4px] transition-all duration-200 ease-out ${
+                      isActive
+                        ? 'border-accent bg-white text-ink font-bold shadow-sm'
+                        : 'border-transparent text-white/85 hover:text-white hover:bg-white/10 hover:border-white/40 hover:translate-x-1'
+                    }`}
+                  >
+                    <span
+                      className={`font-mono text-[11px] tabular-nums transition-colors ${
+                        isActive ? 'text-accent font-semibold' : 'text-white/45 group-hover/nav:text-accent-light'
+                      }`}
+                    >
+                      {num}
+                    </span>
+                    <span>{slide.label}</span>
+                  </button>
+                );
+              })}
+
+              <div className="pt-4 mt-3 border-t border-sidebar-rule">
+                <button
+                  type="button"
+                  onClick={() => goToSlide('cv')}
+                  aria-current={activeSlide === 'cv' ? 'location' : undefined}
+                  className={`w-full text-center font-times text-[16.5px] px-4 py-2.5 transition-colors cursor-pointer tracking-[0.02em] ${
+                    activeSlide === 'cv'
+                      ? 'bg-white text-ink font-bold border-l-[4px] border-accent shadow-sm'
+                      : 'bg-accent text-white border border-white/25 hover:bg-white hover:text-ink'
+                  }`}
+                >
+                  Curriculum Vitae (CV)
+                </button>
+              </div>
+            </nav>
+          </div>
+        </div>
+
+        <div className="mx-7 lg:mx-9 mb-10 pt-7 border-t border-sidebar-rule space-y-3.5">
+          <div className="flex items-center gap-2.5" aria-label="Sidebar academic links">
+            <a
+              href={`mailto:${PROFILE.email}`}
+              title="Email"
+              aria-label="Email Rubab Fawad"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/15 border border-white/25 text-white hover:bg-white hover:text-ink transition-colors"
+            >
+              <Mail className="w-4 h-4" aria-hidden="true" />
+            </a>
+            <a
+              href={PROFILE.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="LinkedIn"
+              aria-label="LinkedIn profile"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/15 border border-white/25 text-white hover:bg-white hover:text-ink transition-colors"
+            >
+              <Linkedin className="w-4 h-4" aria-hidden="true" />
+            </a>
+            <a
+              href={PROFILE.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="GitHub"
+              aria-label="GitHub profile"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/15 border border-white/25 text-white hover:bg-white hover:text-ink transition-colors"
+            >
+              <Github className="w-4 h-4" aria-hidden="true" />
+            </a>
+            <a
+              href={PROFILE.stanfordPortfolio}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Stanford PAI Portfolio"
+              aria-label="Stanford PAI portfolio"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent border border-white/25 text-white text-[13px] font-bold hover:bg-white hover:text-accent transition-colors"
+            >
+              P
+            </a>
+          </div>
+          <div className="font-times text-[13.5px] text-white/75 leading-relaxed">
+            <div className="flex items-center gap-2">
+              <a
+                href={`mailto:${PROFILE.email}`}
+                className="truncate hover:text-white transition-colors"
+              >
+                {PROFILE.email}
+              </a>
+              <button
+                type="button"
+                onClick={copyEmail}
+                title={emailCopied ? 'Copied!' : 'Copy email address'}
+                aria-label="Copy email address"
+                className="shrink-0 inline-flex items-center justify-center p-1 text-white/65 hover:text-white transition-colors cursor-pointer"
+              >
+                {emailCopied ? (
+                  <Check className="w-3.5 h-3.5 text-accent-light" aria-hidden="true" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+            <a
+              href={`tel:${PROFILE.phone.replace(/\s+/g, '')}`}
+              className="block mt-0.5 tabular-nums hover:text-white transition-colors"
+            >
+              {PROFILE.phone}
+            </a>
+          </div>
+        </div>
+      </aside>
+
+      <div className="flex-1 min-w-0 flex flex-col">
       <main className="flex-1 w-full">
         {/* ================= SECTION 1: HOME ================= */}
-        <div id="home" className="scroll-mt-20 font-times">
-          {/* Two-color Oxford Navy + Burgundy identity band with small portrait side by side with About Me */}
-          <section className="mx-auto max-w-[920px] px-6 sm:px-10 pt-10 pb-8 sm:pt-14 sm:pb-10">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b-2 border-ink">
+        <div id="home" className="scroll-mt-20 md:scroll-mt-8 font-times">
+          {/* Clean non-redundant editorial header introducing role + quick actions */}
+          <section className="mx-auto max-w-[1060px] px-6 sm:px-10 lg:px-14 pt-8 pb-8 sm:pt-12 sm:pb-10">
+            <div className="hero-fade flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b-2 border-ink">
               <div>
-                <h1 className="text-[28px] sm:text-[34px] font-bold tracking-[0.02em] leading-tight text-ink">
-                  Rubab <span className="text-accent tracking-[0.05em]">FAWAD</span>
+                <h1 className="text-[32px] sm:text-[42px] font-bold tracking-[0.015em] leading-[1.1] text-ink">
+                  Prospective Graduate Student
                 </h1>
-                <p className="mt-1 text-[14.5px] text-ink-muted flex flex-wrap items-center gap-x-2.5 gap-y-0.5 tabular-nums">
-                  <a
-                    href={`tel:${PROFILE.phone.replace(/\s+/g, '')}`}
-                    className="hover:text-accent transition-colors"
-                  >
-                    {PROFILE.phone}
-                  </a>
-                  <span aria-hidden="true">·</span>
-                  <a
-                    href={`mailto:${PROFILE.email}`}
-                    className="hover:text-accent transition-colors"
-                  >
-                    {PROFILE.email}
-                  </a>
-                  <span aria-hidden="true">·</span>
-                  <a
-                    href={PROFILE.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline text-ink hover:text-accent transition-colors"
-                  >
-                    LinkedIn
-                  </a>
+                <p className="mt-1.5 text-[18px] sm:text-[20px] italic text-accent">
+                  Chemistry &amp; AI · Quaid-i-Azam University, Islamabad
                 </p>
               </div>
 
-              {/* High-contrast Oxford Navy circular links (hover Burgundy) */}
-              <div className="flex items-center gap-3" aria-label="Academic links">
-                <a
-                  href={`mailto:${PROFILE.email}`}
-                  title="Email"
-                  aria-label="Email Rubab Fawad"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-ink text-white hover:bg-accent transition-colors"
+              <div className="flex flex-wrap items-center gap-3 shrink-0 font-times">
+                <button
+                  type="button"
+                  onClick={copyEmail}
+                  className="inline-flex items-center gap-2 border border-ink px-4 py-2 text-[15.5px] text-ink hover:bg-surface-muted transition-colors cursor-pointer"
                 >
-                  <Mail className="w-3.5 h-3.5" aria-hidden="true" />
-                </a>
+                  {emailCopied ? (
+                    <>
+                      <Check className="w-4 h-4 text-accent" aria-hidden="true" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-4 h-4" aria-hidden="true" />
+                      <span>Copy Email</span>
+                    </>
+                  )}
+                </button>
                 <a
-                  href={PROFILE.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="LinkedIn"
-                  aria-label="LinkedIn profile"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-ink text-white hover:bg-accent transition-colors"
+                  href={CV_PDF_PATH}
+                  download="Rubab_Fawad_CV.pdf"
+                  className="inline-flex items-center gap-2 bg-ink px-4 py-2 text-[15.5px] text-white hover:bg-accent transition-colors"
                 >
-                  <Linkedin className="w-3.5 h-3.5" aria-hidden="true" />
-                </a>
-                <a
-                  href={PROFILE.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="GitHub"
-                  aria-label="GitHub profile"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-ink text-white hover:bg-accent transition-colors"
-                >
-                  <Github className="w-3.5 h-3.5" aria-hidden="true" />
-                </a>
-                <a
-                  href={PROFILE.stanfordPortfolio}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="Stanford PAI Portfolio"
-                  aria-label="Stanford PAI portfolio"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-accent text-white text-[12px] font-bold hover:bg-ink transition-colors"
-                >
-                  P
+                  <Download className="w-4 h-4" aria-hidden="true" />
+                  <span>Download CV</span>
                 </a>
               </div>
             </div>
 
-            {/* Small portrait placed side by side with About Me */}
-            <div className="mt-9 grid grid-cols-1 md:grid-cols-[220px_1fr] gap-7 sm:gap-9 items-start">
-              <div className="mx-auto md:mx-0 w-[200px] sm:w-[220px] shrink-0 border-2 border-ink p-1 bg-white">
+            {/* Portrait placed side by side with About Me */}
+            <div className="hero-fade hero-fade-delay-1 mt-9 grid grid-cols-1 md:grid-cols-[260px_1fr] gap-8 sm:gap-11 items-start">
+              <div className="mx-auto md:mx-0 w-[225px] sm:w-[260px] shrink-0 border-2 border-ink p-1.5 bg-white shadow-sm">
                 <PhotoSlot
                   storageKey="rf_portrait"
                   alt="Portrait of Rubab Fawad"
@@ -906,17 +1025,17 @@ export default function App() {
               </div>
 
               <div>
-                <h2 className="text-[18px] font-bold text-ink underline decoration-accent decoration-2 underline-offset-4">
+                <h2 className="text-[22px] sm:text-[24px] font-bold text-ink underline decoration-accent decoration-2 underline-offset-[5px]">
                   About Me:
                 </h2>
 
-                  <div className="mt-3.5 space-y-3.5 text-[15.5px] leading-[1.7] text-ink-secondary">
+                  <div className="mt-4 space-y-4 text-[17px] sm:text-[18px] leading-[1.68] text-ink-secondary">
                     <p>
                       I am a <strong className="font-bold text-ink">prospective graduate student</strong> actively seeking research opportunities, and an Organic Chemistry graduate from{' '}
                       <button
                         type="button"
                         onClick={() => goToSlide('research')}
-                        className="underline text-ink hover:opacity-70 cursor-pointer"
+                        className="editorial-link text-ink cursor-pointer"
                       >
                         Quaid-i-Azam University (QAU)
                       </button>
@@ -932,7 +1051,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => goToSlide('research')}
-                        className="underline text-ink hover:opacity-70 cursor-pointer"
+                        className="editorial-link text-ink cursor-pointer"
                       >
                         The Insilico Lab
                       </button>{' '}
@@ -940,7 +1059,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => goToSlide('research')}
-                        className="underline text-ink hover:opacity-70 cursor-pointer"
+                        className="editorial-link text-ink cursor-pointer"
                       >
                         Multiomics Global Research Community
                       </button>
@@ -953,7 +1072,7 @@ export default function App() {
                         href={PROFILE.stanfordPortfolio}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="underline text-ink hover:opacity-70"
+                        className="editorial-link text-ink"
                       >
                         Stanford Code in Place
                       </a>{' '}
@@ -962,25 +1081,103 @@ export default function App() {
                   </div>
                 </div>
               </div>
+
+              {/* Clickable At a Glance cards in alternating Deep Oxford Navy & Deep Burgundy */}
+              <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+                {[
+                  {
+                    value: PROFILE.highlights[0].value,
+                    label: PROFILE.highlights[0].label,
+                    actionLabel: 'Education & labs',
+                    isBurgundy: false,
+                    onClick: () => goToSlide('research'),
+                  },
+                  {
+                    value: PROFILE.highlights[1].value,
+                    label: PROFILE.highlights[1].label,
+                    actionLabel: 'View publication',
+                    isBurgundy: true,
+                    onClick: () => {
+                      const el = document.getElementById('publications');
+                      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    },
+                  },
+                  {
+                    value: PROFILE.highlights[2].value,
+                    label: PROFILE.highlights[2].label,
+                    actionLabel: 'See awards',
+                    isBurgundy: false,
+                    onClick: () => goToSlide('achievements'),
+                  },
+                  {
+                    value: PROFILE.highlights[3].value,
+                    label: PROFILE.highlights[3].label,
+                    actionLabel: 'See teaching',
+                    isBurgundy: true,
+                    onClick: () => goToSlide('teaching'),
+                  },
+                ].map((item, idx) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={item.onClick}
+                    style={{ animationDelay: `${140 + idx * 80}ms` }}
+                    className={`at-glance-card group text-left flex flex-col justify-between px-5 py-5 border-t-[3px] shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-lg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                      item.isBurgundy
+                        ? 'bg-accent text-white border-t-[#e8b4be] hover:bg-accent-hover'
+                        : 'bg-sidebar text-white border-t-accent hover:bg-ink'
+                    }`}
+                  >
+                    <div>
+                      <div className="text-[24px] sm:text-[26px] font-bold tracking-[0.01em] leading-tight text-white tabular-nums">
+                        {item.value}
+                      </div>
+                      <div className="mt-1.5 text-[15px] italic leading-snug text-white/85">
+                        {item.label}
+                      </div>
+                    </div>
+                    <div className="mt-4 pt-2.5 border-t border-white/15 flex items-center justify-between text-[13px] tracking-[0.03em] text-white/80 group-hover:text-white transition-colors">
+                      <span>{item.actionLabel}</span>
+                      <ArrowRight
+                        className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1"
+                        aria-hidden="true"
+                      />
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              {/* Quiet Research Interests row beneath At a Glance */}
+              <div className="hero-fade hero-fade-delay-2 mt-6 text-center text-[15.5px] sm:text-[16.5px] text-ink-secondary">
+                <span className="font-bold text-ink">Research Interests:</span>{' '}
+                {PROFILE.interests.map((interest, idx) => (
+                  <React.Fragment key={interest}>
+                    <span className="italic">{interest}</span>
+                    {idx < PROFILE.interests.length - 1 && (
+                      <span className="mx-2 text-accent" aria-hidden="true">·</span>
+                    )}
+                  </React.Fragment>
+                ))}
+              </div>
             </section>
 
-            {/* Classic narrow academic reading column matching reference PDF */}
-            <section className="mx-auto max-w-[920px] px-6 sm:px-10 pt-8 pb-12">
-              <div className="border-t border-rule pt-8">
+            {/* Classic academic reading column */}
+            <section className="mx-auto max-w-[1060px] px-6 sm:px-10 lg:px-14 pt-8 pb-12">
+              <div className="border-t border-rule pt-9">
                 {/* PUBLICATIONS (2026) */}
-                <div>
-                  <h2 className="text-[15.5px] font-bold uppercase tracking-[0.02em] underline text-ink">
+                <div id="publications" className="scroll-mt-20 md:scroll-mt-8">
+                  <h2 className="text-[17.5px] sm:text-[18.5px] font-bold uppercase tracking-[0.025em] underline decoration-accent decoration-2 underline-offset-4 text-ink">
                     Publications (2026)
                   </h2>
 
-                  <ul className="academic-list mt-4 space-y-2.5 text-[15.5px] leading-[1.6] text-ink">
+                  <ul className="academic-list mt-4 space-y-3 text-[17px] sm:text-[17.5px] leading-[1.62] text-ink">
                     {PUBLICATIONS.map((pub) => (
                       <li key={pub.id}>
                         <a
                           href={pub.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="underline hover:opacity-70"
+                          className="editorial-link text-ink"
                         >
                           {pub.title.replace(/\.$/, '')}
                         </a>
@@ -998,46 +1195,66 @@ export default function App() {
                   </ul>
                 </div>
 
-                {/* PRESENTATIONS & REPORTS (2026) */}
-                <div className="mt-9">
-                  <h2 className="text-[15.5px] font-bold uppercase tracking-[0.02em] underline text-ink">
+                {/* PRESENTATIONS & REPORTS (2026) — single source of truth from portfolioData.ts */}
+                <div className="mt-10">
+                  <h2 className="text-[17.5px] sm:text-[18.5px] font-bold uppercase tracking-[0.025em] underline decoration-accent decoration-2 underline-offset-4 text-ink">
                     Presentations &amp; Reports (2026)
                   </h2>
 
-                  <ul className="academic-list mt-4 space-y-2.5 text-[15.5px] leading-[1.6] text-ink">
-                    <li>
-                      <a
-                        href="https://github.com/rubabfawad805-svg/Capstone_Project/blob/main/report.pdf"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="underline hover:opacity-70"
-                      >
-                        Structure-Based Drug Screening Against Target 5QCU (Capstone Report)
-                      </a>
-                      , <em>The Insilico Lab</em>, Apr 2026
-                    </li>
-                    <li>
-                      <a
-                        href="https://docs.google.com/presentation/d/1cgRD8Pa4DSqrMqjvI2nkSBGzE02evaLv1So_Rsz13PU/edit?usp=sharing"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="underline hover:opacity-70"
-                      >
-                        Carbon Dot–Based Nanomedicine for Breast Cancer Applications (Proposal Talk)
-                      </a>
-                      , <em>Multiomics GRC</em>, Mar 2026
-                    </li>
-                    <li>
-                      <a
-                        href="https://youtu.be/t0YZd8kKKtY?si=Rqd6UDg4IC8yMTVn"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="underline hover:opacity-70"
-                      >
-                        Stereochemical Analysis of Substituted Biphenyl (Oral Presentation &amp; 3D Model)
-                      </a>
-                      , <em>QAU</em>, Jun 2026
-                    </li>
+                  <ul className="academic-list mt-4 space-y-3 text-[17px] sm:text-[17.5px] leading-[1.62] text-ink">
+                    {(() => {
+                      const capstoneReportUrl =
+                        PROJECTS.find((p) => p.id === 'drug-discovery-pipeline')?.links.find(
+                          (l) => l.label === 'Report PDF'
+                        )?.url ?? '';
+                      const nanomedSlidesUrl =
+                        PRESENTATIONS.find((p) => p.title.includes('Carbon Dot'))?.link.url ?? '';
+                      const biphenylTalkUrl =
+                        PRESENTATIONS.find((p) => p.title.includes('Biphenyl'))?.link.url ?? '';
+                      return (
+                        <>
+                          {capstoneReportUrl && (
+                            <li>
+                              <a
+                                href={capstoneReportUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="editorial-link text-ink font-medium"
+                              >
+                                Structure-Based Drug Screening Against Target 5QCU (Capstone Report)
+                              </a>
+                              , <em>The Insilico Lab</em>, Apr 2026
+                            </li>
+                          )}
+                          {nanomedSlidesUrl && (
+                            <li>
+                              <a
+                                href={nanomedSlidesUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="editorial-link text-ink font-medium"
+                              >
+                                Carbon Dot–Based Nanomedicine for Breast Cancer Applications (Proposal Talk)
+                              </a>
+                              , <em>Multiomics GRC</em>, Mar 2026
+                            </li>
+                          )}
+                          {biphenylTalkUrl && (
+                            <li>
+                              <a
+                                href={biphenylTalkUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="editorial-link text-ink font-medium"
+                              >
+                                Stereochemical Analysis of Substituted Biphenyl (Oral Presentation &amp; 3D Model)
+                              </a>
+                              , <em>QAU</em>, Jun 2026
+                            </li>
+                          )}
+                        </>
+                      );
+                    })()}
                   </ul>
                 </div>
 
@@ -1046,14 +1263,14 @@ export default function App() {
                   <TimelineGraphic />
                 </div>
 
-                {/* Warm personal closing echoing Page 4 */}
-                <div className="mt-12 space-y-5 text-[15.5px] leading-[1.7] text-ink-secondary">
+                {/* Warm personal closing */}
+                <div className="mt-12 space-y-6 text-[17px] sm:text-[17.5px] leading-[1.7] text-ink-secondary">
                   <p>
                     I enjoy learning across disciplines—whether synthesizing new molecules, debugging computational pipelines, reading literature, or organizing campus science events. Scroll below for my{' '}
                     <button
                       type="button"
                       onClick={() => goToSlide('research')}
-                      className="underline text-ink hover:opacity-70 cursor-pointer"
+                      className="editorial-link text-ink cursor-pointer"
                     >
                       research
                     </button>
@@ -1061,7 +1278,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => goToSlide('achievements')}
-                      className="underline text-ink hover:opacity-70 cursor-pointer"
+                      className="editorial-link text-ink cursor-pointer"
                     >
                       achievements
                     </button>
@@ -1069,50 +1286,46 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => goToSlide('teaching')}
-                      className="underline text-ink hover:opacity-70 cursor-pointer"
+                      className="editorial-link text-ink cursor-pointer"
                     >
                       teaching &amp; talks
+                    </button>
+                    ,{' '}
+                    <button
+                      type="button"
+                      onClick={() => goToSlide('hobbies')}
+                      className="editorial-link text-ink cursor-pointer"
+                    >
+                      hobby &amp; photography
                     </button>
                     , and{' '}
                     <button
                       type="button"
-                      onClick={() => goToSlide('hobbies')}
-                      className="underline text-ink hover:opacity-70 cursor-pointer"
+                      onClick={() => goToSlide('cv')}
+                      className="editorial-link text-ink font-semibold cursor-pointer"
                     >
-                      hobby &amp; photography
+                      CV
                     </button>
                     .
                   </p>
-
-                  <div>
-                    <h3 className="text-[15px] font-bold underline text-ink">
-                      Obsessions:
-                    </h3>
-                    <p className="mt-1.5">{obsessions}</p>
-                  </div>
-
-                  <div>
-                    <h3 className="text-[15px] font-bold underline text-ink">
-                      Favorite Quote:
-                    </h3>
-                    <p className="mt-1.5 italic text-ink-secondary">{favoriteQuote}</p>
-                  </div>
                 </div>
               </div>
             </section>
           </div>
 
         {/* ================= SECTION 2: RESEARCH ================= */}
-        <div id="research" className="scroll-mt-20 border-t border-rule mx-auto max-w-[920px] px-6 sm:px-10 pt-14 pb-12">
-            <h2 className="text-[26px] sm:text-[31px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
+        <div id="research" className="scroll-mt-20 md:scroll-mt-8 mx-auto max-w-[1060px] px-6 sm:px-10 lg:px-14 pt-12 pb-12">
+          <ScrollReveal>
+            <div className="section-rule-draw mb-12" aria-hidden="true" />
+            <h2 className="text-[30px] sm:text-[38px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
               Research &amp; Projects
             </h2>
-            <p className="mt-2 text-[15.5px] italic text-ink-muted">
+            <p className="mt-2.5 text-[17px] sm:text-[17.5px] italic text-ink-muted">
               Computational drug design, nanomedicine, synthetic organic chemistry, and applied AI.
             </p>
 
             {/* Research & Projects gallery visuals */}
-            <div className="mt-9 grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <div className="stagger-grid mt-9 grid grid-cols-1 sm:grid-cols-3 gap-5">
               {(() => {
                 const researchItems = [
                   {
@@ -1176,10 +1389,10 @@ export default function App() {
               })()}
             </div>
 
-            <div className="mt-12 border-t border-rule pt-8 space-y-10 text-[15.5px] leading-[1.72] text-ink-secondary">
+            <div className="mt-12 border-t border-rule pt-8 space-y-10 text-[17px] leading-[1.72] text-ink-secondary">
               {/* Research Experience */}
               <div>
-                <h2 className="text-[15.5px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-6">
+                <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-6">
                   Research Experience
                 </h2>
 
@@ -1190,7 +1403,7 @@ export default function App() {
                         <h3 className="text-[17px] font-semibold text-ink">
                           {item.organization} — {item.role}
                         </h3>
-                        <span className="font-sans text-[12px] text-ink-muted tabular-nums">
+                        <span className="font-times text-[14px] italic text-ink-muted tabular-nums">
                           {item.period}
                         </span>
                       </div>
@@ -1209,7 +1422,7 @@ export default function App() {
                             href={l.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="underline text-ink hover:opacity-70"
+                            className="editorial-link text-ink"
                           >
                             {l.label}
                           </a>
@@ -1222,14 +1435,14 @@ export default function App() {
 
               {/* Education */}
               <div className="border-t border-rule pt-8">
-                <h2 className="text-[15.5px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
+                <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
                   Education
                 </h2>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="text-[17px] font-semibold text-ink">
                     {EDUCATION.institution}
                   </h3>
-                  <span className="font-sans text-[12px] text-ink-muted tabular-nums">
+                  <span className="font-times text-[14px] italic text-ink-muted tabular-nums">
                     {EDUCATION.period}
                   </span>
                 </div>
@@ -1241,7 +1454,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => goToSlide('lab-gallery')}
-                    className="underline text-ink hover:opacity-70 cursor-pointer"
+                    className="editorial-link text-ink cursor-pointer"
                   >
                     View undergraduate research lab gallery ({labFrameCount} frames)
                   </button>
@@ -1254,7 +1467,7 @@ export default function App() {
 
               {/* Projects */}
               <div className="border-t border-rule pt-8">
-                <h2 className="text-[15.5px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
+                <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
                   International Hackathon Projects
                 </h2>
                 <ul className="academic-list space-y-4">
@@ -1269,7 +1482,7 @@ export default function App() {
                             href={l.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="underline text-ink hover:opacity-70"
+                            className="editorial-link text-ink"
                           >
                             {l.label}
                           </a>
@@ -1282,33 +1495,36 @@ export default function App() {
 
               {/* Skills */}
               <div className="border-t border-rule pt-8">
-                <h2 className="text-[15.5px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
+                <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
                   Skills &amp; Technical Tools
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {SKILLS.map((s) => (
                     <div key={s.group}>
-                      <h3 className="font-semibold text-ink text-[15px]">{s.group}</h3>
-                      <p className="mt-1 text-[14.5px] leading-relaxed">{s.items}</p>
+                      <h3 className="font-semibold text-ink text-[16.5px]">{s.group}</h3>
+                      <p className="mt-1 text-[16px] leading-relaxed">{s.items}</p>
                     </div>
                   ))}
                 </div>
               </div>
             </div>
+          </ScrollReveal>
         </div>
 
         {/* ================= SECTION 3: UNDERGRAD LAB GALLERY ================= */}
-        <div id="lab-gallery" className="scroll-mt-20 border-t border-rule mx-auto max-w-[1040px] px-6 sm:px-10 pt-14 pb-12">
+        <div id="lab-gallery" className="scroll-mt-20 md:scroll-mt-8 mx-auto max-w-[1160px] px-6 sm:px-10 lg:px-14 pt-12 pb-12">
+          <ScrollReveal>
+            <div className="section-rule-draw mb-12" aria-hidden="true" />
             <div>
-              <h2 className="text-[26px] sm:text-[31px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
+              <h2 className="text-[30px] sm:text-[38px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
                 Undergraduate Research Labs
               </h2>
-              <p className="mt-1.5 text-[15px] italic text-ink-muted">
+              <p className="mt-2 text-[17px] italic text-ink-muted">
                 Quaid-i-Azam University
               </p>
             </div>
 
-            <div className="mt-9 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="stagger-grid mt-9 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {(() => {
                 const labItems = Array.from({ length: labFrameCount }, (__, j) => {
                   const k = `rf_lab_gallery_${j + 1}`;
@@ -1361,18 +1577,21 @@ export default function App() {
                 });
               })()}
             </div>
+          </ScrollReveal>
         </div>
 
         {/* ================= SECTION 4: ACHIEVEMENTS ================= */}
-        <div id="achievements" className="scroll-mt-20 border-t border-rule mx-auto max-w-[920px] px-6 sm:px-10 pt-14 pb-12">
-            <h2 className="text-[26px] sm:text-[31px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
+        <div id="achievements" className="scroll-mt-20 md:scroll-mt-8 mx-auto max-w-[1060px] px-6 sm:px-10 lg:px-14 pt-12 pb-12">
+          <ScrollReveal>
+            <div className="section-rule-draw mb-12" aria-hidden="true" />
+            <h2 className="text-[30px] sm:text-[38px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
               Achievements &amp; Training
             </h2>
-            <p className="mt-2 text-[15.5px] italic text-ink-muted">
+            <p className="mt-2.5 text-[17px] sm:text-[17.5px] italic text-ink-muted">
               Academic honors, national awards, scientific conferences, and specialized coursework.
             </p>
 
-            <div className="mt-9 grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <div className="stagger-grid mt-9 grid grid-cols-1 sm:grid-cols-3 gap-5">
               {(() => {
                 const achievementItems = [
                   {
@@ -1436,9 +1655,9 @@ export default function App() {
               })()}
             </div>
 
-            <div className="mt-12 border-t border-rule pt-8 space-y-10 text-[15.5px] leading-[1.7] text-ink-secondary">
+            <div className="mt-12 border-t border-rule pt-8 space-y-10 text-[17px] leading-[1.7] text-ink-secondary">
               <div>
-                <h2 className="text-[15.5px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
+                <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
                   Honors &amp; Awards
                 </h2>
                 <ul className="academic-list space-y-3">
@@ -1457,7 +1676,7 @@ export default function App() {
                                 href={l.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="underline text-ink hover:opacity-70"
+                                className="editorial-link text-ink"
                               >
                                 {l.label}
                               </a>
@@ -1471,7 +1690,7 @@ export default function App() {
               </div>
 
               <div className="border-t border-rule pt-8">
-                <h2 className="text-[15.5px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
+                <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
                   Conferences &amp; Scientific Engagement
                 </h2>
                 <ul className="academic-list space-y-3">
@@ -1489,7 +1708,7 @@ export default function App() {
                               href={l.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="underline text-ink hover:opacity-70"
+                              className="editorial-link text-ink"
                             >
                               {l.label}
                             </a>
@@ -1502,7 +1721,7 @@ export default function App() {
               </div>
 
               <div className="border-t border-rule pt-8">
-                <h2 className="text-[15.5px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
+                <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
                   Training &amp; Courses
                 </h2>
                 <ul className="academic-list space-y-3">
@@ -1520,7 +1739,7 @@ export default function App() {
                               href={l.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="underline text-ink hover:opacity-70"
+                              className="editorial-link text-ink"
                             >
                               {l.label}
                             </a>
@@ -1532,18 +1751,21 @@ export default function App() {
                 </ul>
               </div>
             </div>
+          </ScrollReveal>
         </div>
 
         {/* ================= SECTION 5: TEACHING & TALKS ================= */}
-        <div id="teaching" className="scroll-mt-20 border-t border-rule mx-auto max-w-[920px] px-6 sm:px-10 pt-14 pb-12">
-            <h2 className="text-[26px] sm:text-[31px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
+        <div id="teaching" className="scroll-mt-20 md:scroll-mt-8 mx-auto max-w-[1060px] px-6 sm:px-10 lg:px-14 pt-12 pb-12">
+          <ScrollReveal>
+            <div className="section-rule-draw mb-12" aria-hidden="true" />
+            <h2 className="text-[30px] sm:text-[38px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
               Teaching, Talks &amp; Service
             </h2>
-            <p className="mt-2 text-[15.5px] italic text-ink-muted">
+            <p className="mt-2.5 text-[17px] sm:text-[17.5px] italic text-ink-muted">
               Mentoring international cohorts, academic presentations, and campus leadership.
             </p>
 
-            <div className="mt-9 grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <div className="stagger-grid mt-9 grid grid-cols-1 sm:grid-cols-3 gap-5">
               {(() => {
                 const teachingItems = [
                   {
@@ -1607,15 +1829,15 @@ export default function App() {
               })()}
             </div>
 
-            <div className="mt-12 border-t border-rule pt-8 space-y-10 text-[15.5px] leading-[1.72] text-ink-secondary">
+            <div className="mt-12 border-t border-rule pt-8 space-y-10 text-[17px] leading-[1.72] text-ink-secondary">
               <div>
-                <h2 className="text-[15.5px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
+                <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
                   Teaching Experience
                 </h2>
                 <h3 className="text-[17px] font-semibold text-ink">
                   {TEACHING.institution} — {TEACHING.role}
                 </h3>
-                <p className="font-sans text-[12px] text-ink-muted mt-0.5 tabular-nums">
+                <p className="font-times text-[14px] italic text-ink-muted mt-0.5 tabular-nums">
                   {TEACHING.period}
                 </p>
                 <p className="mt-3">{TEACHING.summary}</p>
@@ -1626,7 +1848,7 @@ export default function App() {
                       href={l.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="underline text-ink hover:opacity-70"
+                      className="editorial-link text-ink"
                     >
                       {l.label}
                     </a>
@@ -1635,7 +1857,7 @@ export default function App() {
               </div>
 
               <div className="border-t border-rule pt-8">
-                <h2 className="text-[15.5px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
+                <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
                   Presentations
                 </h2>
                 <ul className="academic-list space-y-4">
@@ -1647,7 +1869,7 @@ export default function App() {
                         href={talk.link.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="underline text-ink hover:opacity-70"
+                        className="editorial-link text-ink"
                       >
                         {talk.link.label}
                       </a>
@@ -1657,7 +1879,7 @@ export default function App() {
               </div>
 
               <div className="border-t border-rule pt-8">
-                <h2 className="text-[15.5px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
+                <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
                   Leadership &amp; Service
                 </h2>
                 <ul className="academic-list space-y-4">
@@ -1671,7 +1893,7 @@ export default function App() {
                           href={l.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="underline text-ink hover:opacity-70"
+                          className="editorial-link text-ink"
                         >
                           {l.label}
                         </a>
@@ -1681,29 +1903,32 @@ export default function App() {
                 </ul>
               </div>
             </div>
+          </ScrollReveal>
         </div>
 
         {/* ================= SECTION 6: HOBBY & PHOTOGRAPHY ================= */}
-        <div id="hobbies" className="scroll-mt-20 border-t border-rule mx-auto max-w-[920px] px-6 sm:px-10 pt-14 pb-12">
-            <h2 className="text-[26px] sm:text-[31px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
+        <div id="hobbies" className="scroll-mt-20 md:scroll-mt-8 mx-auto max-w-[1060px] px-6 sm:px-10 lg:px-14 pt-12 pb-12">
+          <ScrollReveal>
+            <div className="section-rule-draw mb-12" aria-hidden="true" />
+            <h2 className="text-[30px] sm:text-[38px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
               Hobby &amp; Photography
             </h2>
-            <p className="mt-2 text-[15.5px] italic text-ink-muted">
+            <p className="mt-2.5 text-[17px] sm:text-[17.5px] italic text-ink-muted">
               Photography, reading, visual storytelling, and the quiet moments beyond the laboratory.
             </p>
 
             {/* Dedicated Photography gallery with 3 generated sample photographs */}
             <div className="mt-9">
               <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-                <h2 className="text-[15.5px] font-semibold uppercase tracking-[0.02em] underline text-ink">
+                <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink">
                   Photography
                 </h2>
-                <span className="font-sans text-[11px] text-ink-muted">
-                  Click any photo to view larger · Click any caption to edit
+                <span className="font-times text-[14px] italic text-ink-muted">
+                  Click any photo to view larger
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+              <div className="stagger-grid grid grid-cols-1 sm:grid-cols-3 gap-5">
                 {PHOTOGRAPHY_SAMPLES.map((sample, idx) => {
                   const titleVal = captions[`${sample.key}_title`] ?? sample.title;
                   const captionVal = captions[`${sample.key}_caption`] ?? sample.caption;
@@ -1817,7 +2042,7 @@ export default function App() {
                   return (
                     <div key={collection.id} className="pt-8 border-t border-rule">
                       <div className="mb-4">
-                        <h3 className="text-[15.5px] font-semibold text-ink">
+                        <h3 className="text-[17px] font-semibold text-ink">
                           {collection.title}
                         </h3>
                         <span className="text-[13px] italic text-ink-muted">
@@ -1825,7 +2050,7 @@ export default function App() {
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                      <div className="stagger-grid grid grid-cols-1 sm:grid-cols-3 gap-5">
                         {frames.map((frame) => (
                           <PhotoSlot
                             key={frame.key}
@@ -1856,13 +2081,13 @@ export default function App() {
               </div>
             </div>
 
-            <div className="mt-12 border-t border-rule pt-8 space-y-10 text-[15.5px] leading-[1.72] text-ink-secondary">
+            <div className="mt-12 border-t border-rule pt-8 space-y-10 text-[17px] leading-[1.72] text-ink-secondary">
               {/* Travelling, Riding, Badminton & Exploring */}
               <div>
-                <h2 className="text-[15.5px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
+                <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
                   Travelling, Riding, Badminton &amp; Exploring
                 </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
+                <div className="stagger-grid grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
                   {(() => {
                     const adventureItems = [
                       {
@@ -1938,7 +2163,7 @@ export default function App() {
               </div>
 
               <div className="border-t border-rule pt-8">
-                <h2 className="text-[15.5px] font-semibold underline text-ink mb-3">
+                <h2 className="text-[17px] font-semibold underline text-ink mb-3">
                   Outside the Laboratory:
                 </h2>
                 <ul className="academic-list space-y-2.5">
@@ -1959,43 +2184,46 @@ export default function App() {
 
               <div className="border-t border-rule pt-8 space-y-6">
                 <div>
-                  <h3 className="text-[15.5px] font-semibold underline text-ink mb-2">
+                  <h3 className="text-[17px] font-semibold underline text-ink mb-2">
                     Obsessions:
                   </h3>
-                  <p className="text-[15.5px] leading-relaxed text-ink-secondary">
+                  <p className="text-[17px] leading-relaxed text-ink-secondary">
                     {obsessions}
                   </p>
                 </div>
 
                 <div>
-                  <h3 className="text-[15.5px] font-semibold underline text-ink mb-2">
+                  <h3 className="text-[17px] font-semibold underline text-ink mb-2">
                     Favorite Quote:
                   </h3>
-                  <p className="text-[15.5px] italic leading-relaxed text-ink-secondary">
+                  <p className="text-[17px] italic leading-relaxed text-ink-secondary">
                     {favoriteQuote}
                   </p>
                 </div>
               </div>
             </div>
+          </ScrollReveal>
         </div>
 
         {/* ================= SECTION 7: CV ================= */}
-        <div id="cv" className="scroll-mt-20 border-t border-rule mx-auto max-w-[920px] px-6 sm:px-10 pt-14 pb-16">
+        <div id="cv" className="scroll-mt-20 md:scroll-mt-8 mx-auto max-w-[1060px] px-6 sm:px-10 lg:px-14 pt-12 pb-16">
+          <ScrollReveal>
+            <div className="section-rule-draw mb-12" aria-hidden="true" />
             <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-4 pb-6 border-b border-rule">
               <div>
-                <h2 className="text-[26px] sm:text-[31px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
+                <h2 className="text-[30px] sm:text-[38px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
                   Curriculum Vitae
                 </h2>
-                <p className="mt-1 text-[14.5px] italic text-ink-muted">
+                <p className="mt-1.5 text-[16.5px] italic text-ink-muted">
                   {PROFILE.name} — Updated 2026
                 </p>
               </div>
-              <div className="flex items-center gap-5 font-sans text-[12.5px]">
+              <div className="flex items-center gap-5 font-times text-[15px]">
                 <a
                   href={CV_PDF_PATH}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 underline text-ink-secondary hover:text-ink whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 editorial-link text-ink-secondary whitespace-nowrap"
                 >
                   <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                   Open in new tab
@@ -2003,7 +2231,7 @@ export default function App() {
                 <a
                   href={CV_PDF_PATH}
                   download="Rubab_Fawad_CV.pdf"
-                  className="inline-flex items-center gap-1.5 bg-ink px-4 py-2 text-white hover:bg-black transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 bg-ink px-4 py-2 text-white hover:bg-accent transition-colors whitespace-nowrap"
                 >
                   <Download className="w-3.5 h-3.5" aria-hidden="true" />
                   Download PDF
@@ -2011,19 +2239,14 @@ export default function App() {
               </div>
             </div>
 
-            <div className="mt-8 w-full h-[78vh] min-h-[540px] border border-rule bg-surface-muted">
-              <iframe
-                src={CV_PDF_PATH}
-                title="Rubab Fawad Curriculum Vitae PDF"
-                className="w-full h-full border-0"
-              />
-            </div>
-          </div>
+            <CvPdfViewer src={CV_PDF_PATH} downloadName="Rubab_Fawad_CV.pdf" />
+          </ScrollReveal>
+        </div>
       </main>
 
       {/* Clean single-page academic footer */}
-      <footer className="mx-auto w-full max-w-[920px] px-6 sm:px-10 pt-4 pb-14">
-        <div className="border-t-2 border-ink pt-6 flex flex-wrap items-center justify-between gap-4 font-times text-[14.5px] text-ink-muted">
+      <footer className="mx-auto w-full max-w-[1060px] px-6 sm:px-10 lg:px-14 pt-4 pb-14">
+        <div className="border-t-2 border-ink pt-6 flex flex-wrap items-center justify-between gap-4 font-times text-[16px] text-ink-muted">
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span>
               E-mail:{' '}
@@ -2058,6 +2281,22 @@ export default function App() {
           </button>
         </div>
       </footer>
+      </div>
+
+      {/* Subtle floating Back-to-Top navigation button */}
+      <button
+        type="button"
+        onClick={() => goToSlide('home')}
+        aria-label="Back to top"
+        title="Back to top"
+        className={`print:hidden fixed bottom-6 right-6 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full bg-ink text-white shadow-md hover:bg-accent hover:-translate-y-0.5 transition-all duration-300 cursor-pointer ${
+          showBackToTop
+            ? 'opacity-100 translate-y-0 pointer-events-auto'
+            : 'opacity-0 translate-y-4 pointer-events-none'
+        }`}
+      >
+        <ArrowUp className="w-5 h-5" aria-hidden="true" />
+      </button>
 
       <BibtexModal publication={activeBibtex} onClose={() => setActiveBibtex(null)} />
 
@@ -2090,10 +2329,11 @@ export default function App() {
             onClick={(e) => e.stopPropagation()}
           >
             <img
+              key={lightboxIndex}
               src={lightboxItems[lightboxIndex].src}
               alt={lightboxItems[lightboxIndex].alt}
               referrerPolicy="no-referrer"
-              className={`max-h-[75vh] w-auto object-contain ${lightboxItems[lightboxIndex].lightBg ? 'bg-white' : ''}`}
+              className={`slide-enter max-h-[75vh] w-auto object-contain ${lightboxItems[lightboxIndex].lightBg ? 'bg-white' : ''}`}
             />
             <div className="mt-4 w-full flex items-center justify-between gap-4 text-white/90">
               {lightboxItems.length > 1 ? (

@@ -1,25 +1,46 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { DOCKING_RESULTS } from '../data/portfolioData';
 
 export const DockingChart: React.FC = () => {
   const [selected, setSelected] = useState(DOCKING_RESULTS[0].compound);
+  const [inView, setInView] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const maxMagnitude = 10;
   const active =
     DOCKING_RESULTS.find((item) => item.compound === selected) ?? DOCKING_RESULTS[0];
 
+  useEffect(() => {
+    const node = containerRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div className="my-6 py-4 border-y border-rule">
+    <div ref={containerRef} className="my-6 py-4 border-y border-rule">
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
         <p className="text-[15px] font-semibold text-ink">
           Predicted Binding Affinities — Target <span className="font-mono text-[13px] font-normal">5QCU</span>
         </p>
-        <span className="font-sans text-[11px] text-ink-muted tabular-nums">
+        <span className="font-times text-[13.5px] italic text-ink-muted tabular-nums">
           AutoDock Vina / PyRx · kcal/mol
         </span>
       </div>
 
       <div className="space-y-3">
-        {DOCKING_RESULTS.map((row) => {
+        {DOCKING_RESULTS.map((row, idx) => {
           const widthPct = Math.round((Math.abs(row.affinity) / maxMagnitude) * 100);
           const isActive = row.compound === selected;
           return (
@@ -30,19 +51,22 @@ export const DockingChart: React.FC = () => {
               className="w-full text-left cursor-pointer group"
             >
               <div className="flex items-baseline justify-between gap-4 text-[15px] mb-1">
-                <span className={isActive ? 'underline font-medium text-ink' : 'text-ink-secondary group-hover:text-ink'}>
+                <span className={isActive ? 'underline decoration-accent decoration-2 underline-offset-4 font-bold text-ink' : 'text-ink-secondary group-hover:text-accent transition-colors'}>
                   {row.compound}
                 </span>
                 <span className="font-mono text-[12px] text-ink-secondary tabular-nums">
                   {row.affinity.toFixed(1)} {row.unit}
                 </span>
               </div>
-              <div className="h-[5px] w-full bg-[#efefef]">
+              <div className="h-[6px] w-full bg-surface-muted border border-rule/70 overflow-hidden">
                 <div
-                  className={`h-full transition-colors duration-200 ${
-                    isActive ? 'bg-[#1a1a1a]' : 'bg-[#a8a8a8] group-hover:bg-[#555555]'
+                  className={`h-full transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    isActive ? 'bg-accent' : 'bg-ink/35 group-hover:bg-ink/65'
                   }`}
-                  style={{ width: `${widthPct}%` }}
+                  style={{
+                    width: inView ? `${widthPct}%` : '0%',
+                    transitionDelay: inView ? `${idx * 110}ms` : '0ms',
+                  }}
                 />
               </div>
             </button>
@@ -50,7 +74,7 @@ export const DockingChart: React.FC = () => {
         })}
       </div>
 
-      <p className="mt-4 text-[14px] italic text-ink-secondary leading-relaxed">
+      <p className="mt-4 text-[14.5px] italic text-ink-secondary leading-relaxed">
         {active.compound}: {active.note}
       </p>
     </div>

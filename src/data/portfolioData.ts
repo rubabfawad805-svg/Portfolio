@@ -284,7 +284,7 @@ export const PRESENTATIONS: PresentationItem[] = [
     venue: 'Multiomics Global Research Community',
     description:
       'Presented the research proposal to an international cohort of researchers across institutions, leading an accessible Q&A discussion on targeted delivery mechanisms.',
-    link: { label: 'View Slides', url: 'https://docs.google.com/presentation/d/1cgRD8Pa4DSqrMqjvI2nkSBGzE02evaLv1So_Rsz13PU/edit?usp=sharing' },
+    link: { label: 'View Slides', url: 'https://docs.google.com/presentation/d/1cgRD8Pa4DSqrMqjvI2nkSBGzE02evaLv1So_Rsz13PU/preview' },
   },
 ];
 
@@ -312,7 +312,7 @@ export const PROJECTS: ProjectItem[] = [
     tools: ['Python', 'GenAI', 'Computer Vision'],
     links: [
       { label: 'GitHub Repository', url: 'https://github.com/rubabfawad805-svg/Car_Damage_Estimator' },
-      { label: 'Presentation Slides', url: 'https://docs.google.com/presentation/d/1vkL7Rsr6uHMDda8RC93FKWK7zYudHKYMPV2M8lgpPQM/edit?usp=sharing' },
+      { label: 'Presentation Slides', url: 'https://docs.google.com/presentation/d/1vkL7Rsr6uHMDda8RC93FKWK7zYudHKYMPV2M8lgpPQM/preview' },
     ],
   },
   {
@@ -391,7 +391,7 @@ export const LEADERSHIP: RecordItem[] = [
     links: [{ label: 'Certificate', url: 'https://drive.google.com/file/d/1ePtrhj9r62oqSugeI4f46bhlWNhCRStB/view?usp=sharing' }],
   },
   {
-    title: 'Student Volunteer — Annual Science Festival (ASSF’25)',
+    title: 'Student Volunteer — Abdus Salam Science Festival (All Students Science Festival, ASSF’25)',
     date: '3 – 5 Nov 2025',
     organization: 'Quaidian Science Society (QSS), QAU',
     description:
