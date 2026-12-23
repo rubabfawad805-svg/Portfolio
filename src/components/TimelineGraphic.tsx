@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowRight } from 'lucide-react';
 
 interface Milestone {
   id: string;
@@ -8,6 +9,8 @@ interface Milestone {
   yearOrTag?: string;
   subLines?: string[];
   detail: string;
+  targetId?: string;
+  actionLabel?: string;
 }
 
 const MILESTONES: Milestone[] = [
@@ -18,7 +21,9 @@ const MILESTONES: Milestone[] = [
     labelAbove: [],
     yearOrTag: '2022',
     subLines: ['Quaid-i-Azam', 'University'],
-    detail: 'Sep 2022 — Began Bachelor of Science in Chemistry (Major: Organic Chemistry) at QAU, Islamabad.',
+    detail: 'Sep 2022 — Began Bachelor of Science in Chemistry (Organic Chemistry) at QAU, Islamabad — Pakistan’s top-ranked public research university (QS World University Rankings).',
+    targetId: 'education',
+    actionLabel: 'See education',
   },
   {
     id: 'chemcon',
@@ -28,6 +33,8 @@ const MILESTONES: Milestone[] = [
     yearOrTag: '2023 – 2025',
     subLines: ['QSS · QLS · Wiley', 'GenAI Top Performer'],
     detail: 'Presented & volunteered across CHEMCON’23, QAU Science Society, Quaidian Library Society, and HEC/ULEF GenAI Program.',
+    targetId: 'achievements',
+    actionLabel: 'See conferences',
   },
   {
     id: 'olympiad',
@@ -36,7 +43,9 @@ const MILESTONES: Milestone[] = [
     labelAbove: ['2nd Rank National', 'Chemistry Olympiad'],
     yearOrTag: 'Feb 2026',
     subLines: ['99/100 · Gold Award'],
-    detail: 'Feb 2026 — Placed 2nd nationwide in the National Chemistry Olympiad Batch-I and held the PM Youth Merit Scholarship.',
+    detail: 'Feb 2026 — Placed 2nd nationwide in the National Chemistry Olympiad Batch-I and held the HEC Merit Scholarship alongside the PM Youth Laptop.',
+    targetId: 'honor-olympiad',
+    actionLabel: 'See Olympiad',
   },
   {
     id: 'insilico',
@@ -46,6 +55,8 @@ const MILESTONES: Milestone[] = [
     yearOrTag: 'Jan – Jul 2026',
     subLines: ['The Insilico Lab', '5QCU & Nanomedicine'],
     detail: 'Jan–Jul 2026 — Virtual screening with AlphaFold3 & AutoDock Vina (−8.2 kcal/mol) and carbon-dot nanomedicine review.',
+    targetId: 'research',
+    actionLabel: 'See research',
   },
   {
     id: 'pub',
@@ -54,7 +65,9 @@ const MILESTONES: Milestone[] = [
     labelAbove: ['First-Author Paper', '& B.S. Graduation'],
     yearOrTag: '2026',
     subLines: ['Elsevier · Q1 (IF 5.2)', 'CGPA 3.6 / 4.0'],
-    detail: '2026 — First-author publication in Journal of Drug Delivery Science and Technology; completed B.S. Chemistry at QAU.',
+    detail: '2026 — First-author review in Journal of Drug Delivery Science and Technology; completed B.S. Chemistry at QAU (3rd Position, Organic Chemistry Section).',
+    targetId: 'publications',
+    actionLabel: 'See publication',
   },
   {
     id: 'stanford',
@@ -64,6 +77,8 @@ const MILESTONES: Milestone[] = [
     yearOrTag: 'Oct – Nov 2026',
     subLines: ['Section Leader', 'IELTS Band 7 (C1)'],
     detail: 'Oct–Nov 2026 — Top 500 of 2,700 global applicants teaching Probability for AI; achieved IELTS Academic Band 7.',
+    targetId: 'teaching',
+    actionLabel: 'See teaching',
   },
   {
     id: 'next',
@@ -73,16 +88,49 @@ const MILESTONES: Milestone[] = [
     yearOrTag: 'Next',
     subLines: ['Graduate Studies', 'Chemistry & AI'],
     detail: 'Applying to graduate programs bridging Organic Chemistry, Computer-Aided Drug Design, and Nanomedicine.',
+    targetId: 'cv',
+    actionLabel: 'View CV',
   },
 ];
 
 export const TimelineGraphic: React.FC = () => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [inView, setInView] = useState(false);
+  const figureRef = useRef<HTMLElement | null>(null);
   const active = MILESTONES.find((m) => m.id === selectedId);
 
+  useEffect(() => {
+    const node = figureRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.2 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  const jumpToTarget = (targetId: string) => {
+    const el = document.getElementById(targetId);
+    if (el) {
+      el.scrollIntoView({
+        behavior: 'smooth',
+        block: targetId.startsWith('honor-') ? 'center' : 'start',
+      });
+    }
+  };
+
   return (
-    <figure className="w-full">
-      <div className="w-full overflow-x-auto bg-[#132e4f] border border-rule">
+    <figure ref={figureRef} className="w-full">
+      <div className="w-full overflow-x-auto bg-[#132e4f] border border-rule shadow-sm">
         <svg
           viewBox="0 0 960 440"
           className="w-full min-w-[680px] h-auto block"
@@ -134,20 +182,35 @@ export const TimelineGraphic: React.FC = () => {
             TIMELINE
           </text>
 
-          {/* Main horizontal timeline line */}
-          <line x1="68" y1="182" x2="896" y2="182" stroke="#ffffff" strokeWidth="2.2" strokeOpacity="0.92" />
+          {/* Main horizontal timeline line with smooth scroll-triggered draw */}
+          <line
+            x1="68"
+            y1="182"
+            x2="896"
+            y2="182"
+            stroke="#ffffff"
+            strokeWidth="2.2"
+            strokeOpacity="0.92"
+            className={`timeline-axis-draw ${inView ? 'is-drawn' : ''}`}
+          />
 
           {/* Nodes, vertical drop stems, and labels */}
-          {MILESTONES.map((m) => {
+          {MILESTONES.map((m, idx) => {
             const isSelected = m.id === selectedId;
+            const isNext = m.id === 'next';
             return (
               <g
                 key={m.id}
                 onClick={() => setSelectedId(isSelected ? null : m.id)}
-                className="cursor-pointer"
+                className="cursor-pointer group"
                 role="button"
                 tabIndex={0}
                 aria-label={`${m.yearOrTag ?? ''} ${m.labelAbove.join(' ')}`.trim()}
+                aria-pressed={isSelected}
+                style={{
+                  opacity: inView ? 1 : 0,
+                  transition: `opacity 520ms cubic-bezier(0.22, 1, 0.36, 1) ${140 + idx * 80}ms`,
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
@@ -164,7 +227,7 @@ export const TimelineGraphic: React.FC = () => {
                     key={line}
                     x={m.x + 10}
                     y={214 + i * 16}
-                    fill="#f2f6fa"
+                    fill={isSelected ? '#ffffff' : '#f2f6fa'}
                     fontFamily="Times New Roman, Times, Georgia, serif"
                     fontSize="13"
                     fontWeight="600"
@@ -182,16 +245,28 @@ export const TimelineGraphic: React.FC = () => {
                   stroke="#ffffff"
                   strokeWidth={isSelected ? 2 : 1.15}
                   strokeOpacity={isSelected ? 1 : 0.72}
+                  style={{ transition: 'stroke-width 200ms ease, stroke-opacity 200ms ease' }}
                 />
+
+                {/* Calm pulse on the upcoming "Next" node when unselected */}
+                {isNext && !isSelected && (
+                  <circle
+                    cx={m.x}
+                    cy={182}
+                    r={9}
+                    fill="#e8b4be"
+                    className="timeline-pulse"
+                  />
+                )}
 
                 {/* Top dot on horizontal axis with crisp Burgundy active halo */}
                 {isSelected && (
                   <circle
                     cx={m.x}
                     cy={182}
-                    r={11.5}
+                    r={12}
                     fill="#7a1f33"
-                    fillOpacity="0.28"
+                    fillOpacity="0.32"
                     stroke="#7a1f33"
                     strokeWidth="2"
                   />
@@ -204,6 +279,7 @@ export const TimelineGraphic: React.FC = () => {
                   stroke={isSelected ? '#ffffff' : 'none'}
                   strokeWidth={isSelected ? 1.5 : 0}
                   fillOpacity={isSelected ? 1 : 0.96}
+                  style={{ transition: 'r 220ms cubic-bezier(0.22, 1, 0.36, 1), fill 220ms ease' }}
                 />
 
                 {/* Hollow lower circle anchor */}
@@ -215,6 +291,7 @@ export const TimelineGraphic: React.FC = () => {
                   stroke="#ffffff"
                   strokeWidth="1.4"
                   strokeOpacity="0.88"
+                  style={{ transition: 'r 220ms ease, fill 220ms ease' }}
                 />
 
                 {/* Year / label underneath lower circle */}
@@ -251,16 +328,27 @@ export const TimelineGraphic: React.FC = () => {
         </svg>
       </div>
 
-      <figcaption className="mt-2.5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 font-times text-[14.5px] text-ink-muted">
-        <span>
-          {active ? (
-            <span key={active.id} className="slide-enter inline-block text-ink-secondary">
-              {active.detail}
-            </span>
-          ) : (
-            <span>Select any milestone on the timeline to inspect details.</span>
-          )}
-        </span>
+      <figcaption className="mt-3 min-h-[1.6rem] flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 font-times text-[15px] text-ink-muted">
+        {active ? (
+          <div key={active.id} className="slide-enter flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 w-full">
+            <span className="text-ink-secondary">{active.detail}</span>
+            {active.targetId && active.actionLabel && (
+              <button
+                type="button"
+                onClick={() => jumpToTarget(active.targetId!)}
+                className="inline-flex items-center gap-1 shrink-0 text-accent font-semibold hover:text-ink transition-colors cursor-pointer group/jump"
+              >
+                <span>{active.actionLabel}</span>
+                <ArrowRight
+                  className="w-3.5 h-3.5 transition-transform duration-200 group-hover/jump:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </button>
+            )}
+          </div>
+        ) : (
+          <span>Select any milestone on the timeline to inspect details and jump to its section.</span>
+        )}
       </figcaption>
     </figure>
   );

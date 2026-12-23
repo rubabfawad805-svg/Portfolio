@@ -10,6 +10,7 @@ interface PhotoSlotProps {
   label?: string;
   grayscale?: boolean;
   fit?: 'cover' | 'contain';
+  priority?: boolean;
   defaultSrc?: string;
   value?: string | null;
   onImageChange?: (dataUrl: string | null) => void;
@@ -22,22 +23,37 @@ export const PhotoSlot: React.FC<PhotoSlotProps> = ({
   aspectClass = 'aspect-[4/3]',
   grayscale = false,
   fit = 'cover',
+  priority = false,
   defaultSrc,
   value,
   onOpenLightbox,
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
   const displayedSrc = value ?? (!imgFailed ? defaultSrc ?? null : null);
+  const isInteractive = Boolean(onOpenLightbox && displayedSrc);
+
+  const handleActivate = () => {
+    if (isInteractive && onOpenLightbox) onOpenLightbox();
+  };
 
   return (
     <div
-      className={`group relative w-full overflow-hidden ${fit === 'contain' ? 'bg-white' : 'bg-surface-muted'} ${aspectClass} ${
-        onOpenLightbox && displayedSrc
-          ? 'cursor-zoom-in transition-shadow duration-300 hover:ring-2 hover:ring-accent/45'
+      role={isInteractive ? 'button' : undefined}
+      tabIndex={isInteractive ? 0 : undefined}
+      aria-label={isInteractive ? `View larger: ${alt}` : undefined}
+      className={`group relative w-full overflow-hidden border border-rule/90 ${
+        fit === 'contain' ? 'bg-white' : 'bg-surface-muted'
+      } ${aspectClass} ${
+        isInteractive
+          ? 'cursor-zoom-in transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-accent/60 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
           : ''
       }`}
-      onClick={() => {
-        if (onOpenLightbox && displayedSrc) onOpenLightbox();
+      onClick={handleActivate}
+      onKeyDown={(e) => {
+        if (isInteractive && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          handleActivate();
+        }
       }}
     >
       {displayedSrc ? (
@@ -45,6 +61,8 @@ export const PhotoSlot: React.FC<PhotoSlotProps> = ({
           <img
             src={displayedSrc}
             alt={alt}
+            loading={priority ? 'eager' : 'lazy'}
+            decoding="async"
             referrerPolicy="no-referrer"
             onError={() => {
               if (!value) setImgFailed(true);
@@ -52,15 +70,15 @@ export const PhotoSlot: React.FC<PhotoSlotProps> = ({
             className={`h-full w-full ${fit === 'contain' ? 'object-contain' : 'object-cover'} object-center ${
               grayscale ? 'grayscale contrast-[1.03]' : ''
             } ${
-              onOpenLightbox
-                ? 'transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]'
+              isInteractive
+                ? 'transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]'
                 : ''
             }`}
           />
-          {onOpenLightbox && (
+          {isInteractive && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-ink/80 text-white opacity-0 translate-y-1 transition-all duration-200 group-hover:opacity-100 group-hover:translate-y-0"
+              className="pointer-events-none absolute bottom-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-ink/85 text-white shadow-sm opacity-0 translate-y-1.5 scale-90 transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-100 group-hover:translate-y-0 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:scale-100"
             >
               <Maximize2 className="w-3.5 h-3.5" />
             </span>

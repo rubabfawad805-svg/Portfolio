@@ -58,7 +58,7 @@ export const DockingChart: React.FC = () => {
                   {row.affinity.toFixed(1)} {row.unit}
                 </span>
               </div>
-              <div className="h-[6px] w-full bg-surface-muted border border-rule/70 overflow-hidden">
+              <div className="h-[6px] w-full bg-surface-muted border border-rule overflow-hidden">
                 <div
                   className={`h-full transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     isActive ? 'bg-accent' : 'bg-ink/35 group-hover:bg-ink/65'
@@ -76,6 +76,9 @@ export const DockingChart: React.FC = () => {
 
       <p className="mt-4 text-[14.5px] italic text-ink-secondary leading-relaxed">
         {active.compound}: {active.note}
+      </p>
+      <p className="mt-1.5 text-[13px] text-ink-muted leading-snug">
+        Preliminary structure-based virtual screening against PDB target <span className="font-mono text-[11.5px]">5QCU</span> (more negative values indicate stronger predicted binding affinity).
       </p>
     </div>
   );

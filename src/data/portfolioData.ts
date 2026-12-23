@@ -41,7 +41,9 @@ export interface PublicationItem {
   impactFactor: string;
   quartile: string;
   roleNote: string;
+  articleType: string;
   url: string;
+  apa: string;
   bibtex: string;
 }
 
@@ -94,10 +96,14 @@ export const PROFILE = {
     'AI & Machine Learning for Chemistry',
   ],
   highlights: [
-    { value: '3.6 / 4.0', label: 'B.S. Chemistry CGPA at QAU' },
+    { value: '3.6 / 4.0', label: '3rd in Organic Section · B.S. Chemistry, QAU' },
     { value: 'Q1 · IF 5.2', label: 'First-Author Elsevier Paper' },
     { value: '2nd Rank', label: 'National Chemistry Olympiad (99/100)' },
     { value: 'Top 500', label: 'Of 2,700 Stanford PAI Applicants' },
+    { value: '10 / 10', label: 'Harvard CS50x Puzzle Day (Team Lead)' },
+    { value: 'Merit Award', label: 'HEC Merit Scholarship & PM Youth Laptop' },
+    { value: 'Band 7.0', label: 'IELTS Academic (CEFR C1)' },
+    { value: '2 Internships', label: 'Insilico Lab & Multiomics GRC' },
   ],
 };
 
@@ -155,11 +161,13 @@ export const NEWS_ITEMS: NewsItem[] = [
 
 export const EDUCATION = {
   institution: 'Quaid-i-Azam University (QAU)',
+  distinction: 'Pakistan’s top-ranked public research university (QS World University Rankings)',
   location: 'Islamabad, Pakistan',
   degree: 'Bachelor of Science (BS) in Chemistry',
   major: 'Organic Chemistry',
   period: 'Sep 2022 – Jun 2026',
   cgpa: '3.6 / 4.0',
+  standing: '3rd Position in Organic Chemistry Section',
   coursework: [
     'Advanced Organic Synthesis',
     'Spectroscopic Methods',
@@ -183,14 +191,17 @@ export const PUBLICATIONS: PublicationItem[] = [
     publisher: 'Elsevier',
     impactFactor: '5.2',
     quartile: 'Q1',
-    roleNote: 'First-author publication',
+    roleNote: 'First-author review article',
+    articleType: 'Review Article',
     url: 'https://www.sciencedirect.com/science/article/abs/pii/S1773224726012591?via%3Dihub',
+    apa: 'Fawad, R., Nadeem, F., Khan, A., et al. (2026). Carbon dot–based nanomedicine for overcoming therapeutic resistance in breast cancer. Journal of Drug Delivery Science and Technology. Elsevier.',
     bibtex: `@article{fawad2026carbondot,
   title   = {Carbon dot-based nanomedicine for overcoming therapeutic resistance in breast cancer},
   author  = {Fawad, Rubab and Nadeem, F. and Khan, A. and others},
   journal = {Journal of Drug Delivery Science and Technology},
   publisher = {Elsevier},
   year    = {2026},
+  note    = {Review article},
   url     = {https://www.sciencedirect.com/science/article/abs/pii/S1773224726012591?via%3Dihub}
 }`,
   },
@@ -358,9 +369,9 @@ export const HONORS: RecordItem[] = [
     links: [{ label: 'Certificate', url: 'https://drive.google.com/file/d/1dwP1rbFlhiHoZyRU1CFXFU1lalwgGjqT/view?usp=sharing' }],
   },
   {
-    title: 'Prime Minister’s Youth Merit-Based Scholarship & Laptop',
+    title: 'HEC Merit-Based Scholarship & Prime Minister’s Youth Laptop',
     date: 'Feb 2026',
-    organization: 'Awarded for placing in the top three of the class throughout the program',
+    organization: '3rd Position in Organic Chemistry Section, QAU — awarded for placing in the top three of the class throughout the program',
     links: [{ label: 'LinkedIn Post', url: 'https://lnkd.in/p/duwBJ7qt' }],
   },
 ];

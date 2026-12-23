@@ -4,6 +4,7 @@ import {
   ArrowRight,
   ArrowUp,
   Check,
+  ChevronDown,
   Copy,
   Download,
   ExternalLink,
@@ -38,10 +39,11 @@ import { CvPdfViewer } from './components/CvPdfViewer';
 import { ScrollReveal } from './components/ScrollReveal';
 import { deleteStoredPhoto, loadAllStoredPhotos } from './lib/photoStore';
 
-type SlideId = 'home' | 'research' | 'lab-gallery' | 'achievements' | 'teaching' | 'hobbies' | 'cv';
+type SlideId = 'home' | 'publications' | 'research' | 'lab-gallery' | 'achievements' | 'teaching' | 'hobbies' | 'cv';
 
 const SLIDES: { id: SlideId; label: string }[] = [
   { id: 'home', label: 'Home' },
+  { id: 'publications', label: 'Publications' },
   { id: 'research', label: 'Research' },
   { id: 'lab-gallery', label: 'Lab Gallery' },
   { id: 'achievements', label: 'Achievements' },
@@ -52,38 +54,46 @@ const SLIDES: { id: SlideId; label: string }[] = [
 
 const INITIAL_LAB_FRAME_COUNT = 8;
 const LAB_MOTIFS = ['hexagon', 'abstract', 'biphenyl', 'network', 'hexagon', 'design', 'abstract', 'biphenyl'] as const;
-const DEFAULT_LAB_PHOTOS: readonly { src: string; alt: string }[] = [
+const DEFAULT_LAB_PHOTOS: readonly { src: string; alt: string; label: string }[] = [
   {
     src: '/assets/aistudio/WhatsApp_Image_2026-12-22_at_2.17.34_AM_00528a17.jpeg',
     alt: 'Capillary tubes inside melting point apparatus under warm illumination',
+    label: 'Melting Point Apparatus',
   },
   {
     src: '/assets/aistudio/WhatsApp_Image_2026-12-22_at_2.17.37_AM_72c54394.jpeg',
     alt: 'Borosilicate beaker mounted on laboratory water bath setup',
+    label: 'Water Bath Heating',
   },
   {
     src: '/assets/aistudio/WhatsApp_Image_2026-12-22_at_2.57.20_AM_f6a0ab13.jpeg',
     alt: 'pH testing with litmus paper beneath a burette over a reddish-brown reaction mixture',
+    label: 'pH & Litmus Testing',
   },
   {
     src: '/assets/aistudio/WhatsApp_Image_2026-12-22_at_2.57.22_AM__1__9bc13521.jpeg',
     alt: 'Round-bottom flask seated in a blue woven heating mantle',
+    label: 'Heating Mantle Setup',
   },
   {
     src: '/assets/aistudio/WhatsApp_Image_2026-12-22_at_2.17.40_AM_d2a4de45.jpeg',
     alt: 'Gravity filtration collecting a golden filtrate in an Erlenmeyer flask',
+    label: 'Gravity Filtration',
   },
   {
     src: '/assets/aistudio/WhatsApp_Image_2026-12-22_at_2.57.21_AM_f233fec2.jpeg',
     alt: 'Graduated cylinder containing suspended crystalline precipitate',
+    label: 'Crystalline Precipitate',
   },
   {
     src: '/assets/aistudio/WhatsApp_Image_2026-12-22_at_2.57.22_AM_068eaaf6.jpeg',
     alt: 'Magenta solution in a beaker next to a conductivity meter',
+    label: 'Conductivity Measurement',
   },
   {
     src: '/assets/aistudio/WhatsApp_Image_2026-12-22_at_2.17.38_AM__1__b924821a.jpeg',
     alt: 'Amber solution with settled layer inside a 50 mL beaker',
+    label: 'Two-Phase Separation',
   },
 ];
 
@@ -319,6 +329,7 @@ export default function App() {
   const [customCategories, setCustomCategories] = useState<CustomPhotoCategory[]>([]);
   const [addingCategory, setAddingCategory] = useState(false);
   const [newCategoryTitle, setNewCategoryTitle] = useState('');
+  const [showPhotoArchive, setShowPhotoArchive] = useState(false);
 
   // Stored photo previews so Rubab can drop in her real pictures anytime
   const [photos, setPhotos] = useState<Record<string, string | null>>({});
@@ -571,6 +582,8 @@ export default function App() {
 
   useEffect(() => {
     if (lightboxIndex === null || !lightboxItems || lightboxItems.length === 0) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setLightboxIndex(null);
@@ -590,7 +603,10 @@ export default function App() {
       }
     };
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
   }, [lightboxIndex, lightboxItems]);
 
   const openLightbox = (
@@ -964,7 +980,10 @@ export default function App() {
                   Prospective Graduate Student
                 </h1>
                 <p className="mt-1.5 text-[18px] sm:text-[20px] italic text-accent">
-                  Chemistry &amp; AI · Quaid-i-Azam University, Islamabad
+                  Chemistry &amp; AI · Quaid-i-Azam University, Islamabad — Pakistan’s top-ranked public research university (QS World University Rankings)
+                </p>
+                <p className="mt-1 text-[14.5px] sm:text-[15.5px] text-ink-muted">
+                  Open to M.S. / M.Phil. / Ph.D. research opportunities
                 </p>
               </div>
 
@@ -1005,6 +1024,7 @@ export default function App() {
                   alt="Portrait of Rubab Fawad"
                   variant="portrait"
                   aspectClass="aspect-[4/5]"
+                  priority
                   defaultSrc="/assets/aistudio/WhatsApp_Image_2026-12-22_at_2.17.27_AM_a471e90e.jpeg"
                   value={photos['rf_portrait'] ?? null}
                   onOpenLightbox={() =>
@@ -1029,9 +1049,9 @@ export default function App() {
                   About Me:
                 </h2>
 
-                  <div className="mt-4 space-y-4 text-[17px] sm:text-[18px] leading-[1.68] text-ink-secondary">
+                  <div className="mt-4 space-y-3.5 text-[17px] sm:text-[18px] leading-[1.68] text-ink-secondary">
                     <p>
-                      I am a <strong className="font-bold text-ink">prospective graduate student</strong> actively seeking research opportunities, and an Organic Chemistry graduate from{' '}
+                      I am a <strong className="font-bold text-ink">prospective graduate student</strong> and Organic Chemistry graduate from{' '}
                       <button
                         type="button"
                         onClick={() => goToSlide('research')}
@@ -1039,15 +1059,15 @@ export default function App() {
                       >
                         Quaid-i-Azam University (QAU)
                       </button>
-                      , Islamabad. I have had the opportunity to work at the intersection of{' '}
+                      , Islamabad — Pakistan’s top-ranked public research university (QS World University Rankings). My work sits at the intersection of{' '}
                       <strong className="font-bold text-ink">
                         organic synthesis, computer-aided drug design (CADD), and carbon-dot nanomedicine
                       </strong>
-                      , with a focus on molecular docking, ADMET profiling, and AI-assisted modeling—and I am equally eager to explore adjacent and emerging fields at the same time.
+                      , focusing on molecular docking, ADMET profiling, and AI-assisted modeling.
                     </p>
 
                     <p>
-                      I completed an intensive two-semester Advanced Organic Synthesis Lab synthesizing heterocyclic derivatives and polymers, served as a Research Intern at{' '}
+                      I completed an intensive two-semester Advanced Organic Synthesis Lab, interned at{' '}
                       <button
                         type="button"
                         onClick={() => goToSlide('research')}
@@ -1063,11 +1083,7 @@ export default function App() {
                       >
                         Multiomics Global Research Community
                       </button>
-                      , and placed <strong className="font-bold text-ink">2nd Rank Nationwide</strong> (99/100, Gold Award) in the National Chemistry Olympiad.
-                    </p>
-
-                    <p>
-                      I also taught <em>Probability for Artificial Intelligence</em> as a Section Leader at{' '}
+                      , and taught <em>Probability for AI</em> at{' '}
                       <a
                         href={PROFILE.stanfordPortfolio}
                         target="_blank"
@@ -1075,68 +1091,101 @@ export default function App() {
                         className="editorial-link text-ink"
                       >
                         Stanford Code in Place
-                      </a>{' '}
-                      (selected among the top 500 of 2,700 global applicants). While I am grateful for the research foundation I have built in these fields, I remain open to new directions and collaborations that bridge experimental science, computation, and real-world impact.
+                      </a>
+                      . I am eager to collaborate on research bridging experimental chemistry, computation, and real-world impact.
                     </p>
                   </div>
                 </div>
               </div>
 
-              {/* Clickable At a Glance cards in alternating Deep Oxford Navy & Deep Burgundy */}
-              <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+              {/* Clickable At a Glance & Achievements cards in a balanced 4×2 Navy / Burgundy checkerboard */}
+              <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
                 {[
                   {
                     value: PROFILE.highlights[0].value,
                     label: PROFILE.highlights[0].label,
                     actionLabel: 'Education & labs',
                     isBurgundy: false,
-                    onClick: () => goToSlide('research'),
+                    targetId: 'education',
                   },
                   {
                     value: PROFILE.highlights[1].value,
                     label: PROFILE.highlights[1].label,
                     actionLabel: 'View publication',
                     isBurgundy: true,
-                    onClick: () => {
-                      const el = document.getElementById('publications');
-                      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    },
+                    targetId: 'publications',
                   },
                   {
                     value: PROFILE.highlights[2].value,
                     label: PROFILE.highlights[2].label,
-                    actionLabel: 'See awards',
+                    actionLabel: 'See Olympiad',
                     isBurgundy: false,
-                    onClick: () => goToSlide('achievements'),
+                    targetId: 'honor-olympiad',
                   },
                   {
                     value: PROFILE.highlights[3].value,
                     label: PROFILE.highlights[3].label,
                     actionLabel: 'See teaching',
                     isBurgundy: true,
-                    onClick: () => goToSlide('teaching'),
+                    targetId: 'teaching',
+                  },
+                  {
+                    value: PROFILE.highlights[4].value,
+                    label: PROFILE.highlights[4].label,
+                    actionLabel: 'See CS50x',
+                    isBurgundy: true,
+                    targetId: 'honor-harvard',
+                  },
+                  {
+                    value: PROFILE.highlights[5].value,
+                    label: PROFILE.highlights[5].label,
+                    actionLabel: 'See scholarship',
+                    isBurgundy: false,
+                    targetId: 'honor-scholarship',
+                  },
+                  {
+                    value: PROFILE.highlights[6].value,
+                    label: PROFILE.highlights[6].label,
+                    actionLabel: 'See IELTS',
+                    isBurgundy: true,
+                    targetId: 'honor-ielts',
+                  },
+                  {
+                    value: PROFILE.highlights[7].value,
+                    label: PROFILE.highlights[7].label,
+                    actionLabel: 'See research',
+                    isBurgundy: false,
+                    targetId: 'research',
                   },
                 ].map((item, idx) => (
                   <button
                     key={item.label}
                     type="button"
-                    onClick={item.onClick}
-                    style={{ animationDelay: `${140 + idx * 80}ms` }}
-                    className={`at-glance-card group text-left flex flex-col justify-between px-5 py-5 border-t-[3px] shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-lg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                    onClick={() => {
+                      const el = document.getElementById(item.targetId);
+                      if (el) {
+                        el.scrollIntoView({
+                          behavior: 'smooth',
+                          block: item.targetId.startsWith('honor-') ? 'center' : 'start',
+                        });
+                      }
+                    }}
+                    style={{ animationDelay: `${110 + idx * 55}ms` }}
+                    className={`at-glance-card group text-left flex flex-col justify-between px-4 py-4 border-t-[3px] shadow-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-lg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                       item.isBurgundy
                         ? 'bg-accent text-white border-t-[#e8b4be] hover:bg-accent-hover'
                         : 'bg-sidebar text-white border-t-accent hover:bg-ink'
                     }`}
                   >
                     <div>
-                      <div className="text-[24px] sm:text-[26px] font-bold tracking-[0.01em] leading-tight text-white tabular-nums">
+                      <div className="text-[22px] sm:text-[24px] font-bold tracking-[0.01em] leading-tight text-white tabular-nums">
                         {item.value}
                       </div>
-                      <div className="mt-1.5 text-[15px] italic leading-snug text-white/85">
+                      <div className="mt-1 text-[14.5px] italic leading-snug text-white/85">
                         {item.label}
                       </div>
                     </div>
-                    <div className="mt-4 pt-2.5 border-t border-white/15 flex items-center justify-between text-[13px] tracking-[0.03em] text-white/80 group-hover:text-white transition-colors">
+                    <div className="mt-3.5 pt-2 border-t border-white/15 flex items-center justify-between text-[12.5px] tracking-[0.025em] text-white/80 group-hover:text-white transition-colors">
                       <span>{item.actionLabel}</span>
                       <ArrowRight
                         className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1"
@@ -1147,59 +1196,118 @@ export default function App() {
                 ))}
               </div>
 
-              {/* Quiet Research Interests row beneath At a Glance */}
-              <div className="hero-fade hero-fade-delay-2 mt-6 text-center text-[15.5px] sm:text-[16.5px] text-ink-secondary">
-                <span className="font-bold text-ink">Research Interests:</span>{' '}
-                {PROFILE.interests.map((interest, idx) => (
-                  <React.Fragment key={interest}>
-                    <span className="italic">{interest}</span>
-                    {idx < PROFILE.interests.length - 1 && (
-                      <span className="mx-2 text-accent" aria-hidden="true">·</span>
-                    )}
-                  </React.Fragment>
-                ))}
+              {/* Prior research experience row framed broadly so opportunities stay open */}
+              <div className="hero-fade hero-fade-delay-2 mt-7 pt-5 border-t border-rule/80 text-center space-y-1.5">
+                <p className="text-[15.5px] sm:text-[16.5px] text-ink-secondary">
+                  <span className="font-bold text-ink">Areas I’ve Worked In:</span>{' '}
+                  {PROFILE.interests.map((interest, idx) => (
+                    <React.Fragment key={interest}>
+                      <span className="italic">{interest}</span>
+                      {idx < PROFILE.interests.length - 1 && (
+                        <span className="mx-2 text-accent" aria-hidden="true">·</span>
+                      )}
+                    </React.Fragment>
+                  ))}
+                </p>
+                <p className="text-[14.5px] sm:text-[15px] italic text-ink-muted">
+                  Open to exploring adjacent, interdisciplinary, and emerging research directions beyond these areas.
+                </p>
               </div>
             </section>
+          </div>
 
-            {/* Classic academic reading column */}
-            <section className="mx-auto max-w-[1060px] px-6 sm:px-10 lg:px-14 pt-8 pb-12">
-              <div className="border-t border-rule pt-9">
+          {/* ================= PUBLICATIONS & PRESENTATIONS (tinted band) ================= */}
+          <section
+            id="publications"
+            className="w-full bg-band-tint border-y border-rule/80 scroll-mt-20 md:scroll-mt-8 font-times"
+          >
+            <div className="mx-auto max-w-[1060px] px-6 sm:px-10 lg:px-14 pt-13 pb-13">
+              <ScrollReveal>
+                <h2 className="text-[30px] sm:text-[38px] font-bold tracking-[0.015em] text-ink">
+                  Publications &amp; Presentations
+                </h2>
+                <p className="mt-2 text-[17px] sm:text-[17.5px] italic text-ink-muted">
+                  Peer-reviewed publication, technical reports, and recorded academic talks.
+                </p>
+                <div className="section-rule-draw mt-5" aria-hidden="true" />
+              </ScrollReveal>
+
+              <ScrollReveal className="mt-9">
                 {/* PUBLICATIONS (2026) */}
-                <div id="publications" className="scroll-mt-20 md:scroll-mt-8">
-                  <h2 className="text-[17.5px] sm:text-[18.5px] font-bold uppercase tracking-[0.025em] underline decoration-accent decoration-2 underline-offset-4 text-ink">
-                    Publications (2026)
-                  </h2>
+                <div>
+                  <h3 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink">
+                    Peer-Reviewed Publication (2026)
+                  </h3>
 
-                  <ul className="academic-list mt-4 space-y-3 text-[17px] sm:text-[17.5px] leading-[1.62] text-ink">
+                  <ul className="academic-list mt-4 space-y-4 text-[17px] sm:text-[17.5px] leading-[1.65] text-ink">
                     {PUBLICATIONS.map((pub) => (
-                      <li key={pub.id}>
-                        <a
-                          href={pub.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="editorial-link text-ink"
-                        >
-                          {pub.title.replace(/\.$/, '')}
-                        </a>
-                        , <em>{pub.journal}</em>, {pub.year} (First author · Q1, IF {pub.impactFactor})
-                        {' — '}
-                        <button
-                          type="button"
-                          onClick={() => setActiveBibtex(pub)}
-                          className="underline text-ink-secondary hover:text-ink cursor-pointer"
-                        >
-                          BibTeX
-                        </button>
+                      <li key={pub.id} className="space-y-1">
+                        <div>
+                          <a
+                            href={pub.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="editorial-link text-ink font-bold"
+                          >
+                            {pub.title.replace(/\.$/, '')}
+                          </a>
+                        </div>
+                        <p className="text-[16px] text-ink-secondary">
+                          <strong className="font-bold text-ink">{pub.authorHighlight}</strong>
+                          {pub.authorsAfter} ({pub.year}). <em>{pub.journal}</em>, {pub.publisher}.{' '}
+                          <span className="font-semibold text-accent">
+                            {pub.articleType} · {pub.quartile} · IF {pub.impactFactor}
+                          </span>
+                        </p>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[14.5px] pt-0.5">
+                          <a
+                            href={pub.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="editorial-link text-ink"
+                          >
+                            ScienceDirect <span className="font-mono text-[11.5px] text-ink-muted">[Paper]</span>
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => setActiveBibtex(pub)}
+                            className="editorial-link text-ink cursor-pointer"
+                          >
+                            Cite <span className="font-mono text-[11.5px] text-ink-muted">[BibTeX / APA]</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openLightbox(
+                                [
+                                  {
+                                    src:
+                                      photos['rf_research_3'] ??
+                                      '/assets/aistudio/Screenshot__847__dd29bc2a.png',
+                                    alt: 'Carbon-dot nanomedicine graphical abstract',
+                                    title: 'Graphical Abstract',
+                                    caption: 'Carbon dot–based nanomedicine in breast cancer (JDDST, Elsevier, 2026)',
+                                    lightBg: true,
+                                  },
+                                ],
+                                0
+                              )
+                            }
+                            className="editorial-link text-ink cursor-pointer"
+                          >
+                            Graphical Abstract <span className="font-mono text-[11.5px] text-ink-muted">[Figure]</span>
+                          </button>
+                        </div>
                       </li>
                     ))}
                   </ul>
                 </div>
 
                 {/* PRESENTATIONS & REPORTS (2026) — single source of truth from portfolioData.ts */}
-                <div className="mt-10">
-                  <h2 className="text-[17.5px] sm:text-[18.5px] font-bold uppercase tracking-[0.025em] underline decoration-accent decoration-2 underline-offset-4 text-ink">
+                <div className="mt-10 border-t border-rule/80 pt-8">
+                  <h3 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink">
                     Presentations &amp; Reports (2026)
-                  </h2>
+                  </h3>
 
                   <ul className="academic-list mt-4 space-y-3 text-[17px] sm:text-[17.5px] leading-[1.62] text-ink">
                     {(() => {
@@ -1223,7 +1331,8 @@ export default function App() {
                               >
                                 Structure-Based Drug Screening Against Target 5QCU (Capstone Report)
                               </a>
-                              , <em>The Insilico Lab</em>, Apr 2026
+                              , <em>The Insilico Lab</em>, Apr 2026{' '}
+                              <span className="font-mono text-[11.5px] text-ink-muted">[PDF]</span>
                             </li>
                           )}
                           {nanomedSlidesUrl && (
@@ -1236,7 +1345,8 @@ export default function App() {
                               >
                                 Carbon Dot–Based Nanomedicine for Breast Cancer Applications (Proposal Talk)
                               </a>
-                              , <em>Multiomics GRC</em>, Mar 2026
+                              , <em>Multiomics GRC</em>, Mar 2026{' '}
+                              <span className="font-mono text-[11.5px] text-ink-muted">[Slides]</span>
                             </li>
                           )}
                           {biphenylTalkUrl && (
@@ -1249,7 +1359,8 @@ export default function App() {
                               >
                                 Stereochemical Analysis of Substituted Biphenyl (Oral Presentation &amp; 3D Model)
                               </a>
-                              , <em>QAU</em>, Jun 2026
+                              , <em>QAU</em>, Jun 2026{' '}
+                              <span className="font-mono text-[11.5px] text-ink-muted">[Video]</span>
                             </li>
                           )}
                         </>
@@ -1257,11 +1368,12 @@ export default function App() {
                     })()}
                   </ul>
                 </div>
+              </ScrollReveal>
 
-                {/* Iconic serene horizontal timeline graphic matching Page 3 */}
-                <div className="mt-10">
-                  <TimelineGraphic />
-                </div>
+              {/* Iconic serene horizontal timeline graphic */}
+              <ScrollReveal className="mt-10">
+                <TimelineGraphic />
+              </ScrollReveal>
 
                 {/* Warm personal closing */}
                 <div className="mt-12 space-y-6 text-[17px] sm:text-[17.5px] leading-[1.7] text-ink-secondary">
@@ -1309,20 +1421,20 @@ export default function App() {
                     .
                   </p>
                 </div>
-              </div>
-            </section>
-          </div>
+            </div>
+          </section>
 
         {/* ================= SECTION 2: RESEARCH ================= */}
-        <div id="research" className="scroll-mt-20 md:scroll-mt-8 mx-auto max-w-[1060px] px-6 sm:px-10 lg:px-14 pt-12 pb-12">
+        <section className="w-full bg-white">
+        <div id="research" className="scroll-mt-20 md:scroll-mt-8 mx-auto max-w-[1060px] px-6 sm:px-10 lg:px-14 pt-13 pb-14">
           <ScrollReveal>
-            <div className="section-rule-draw mb-12" aria-hidden="true" />
-            <h2 className="text-[30px] sm:text-[38px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
+            <h2 className="text-[30px] sm:text-[38px] font-bold tracking-[0.015em] text-ink">
               Research &amp; Projects
             </h2>
-            <p className="mt-2.5 text-[17px] sm:text-[17.5px] italic text-ink-muted">
+            <p className="mt-2 text-[17px] sm:text-[17.5px] italic text-ink-muted">
               Computational drug design, nanomedicine, synthetic organic chemistry, and applied AI.
             </p>
+            <div className="section-rule-draw mt-5" aria-hidden="true" />
 
             {/* Research & Projects gallery visuals */}
             <div className="stagger-grid mt-9 grid grid-cols-1 sm:grid-cols-3 gap-5">
@@ -1388,9 +1500,11 @@ export default function App() {
                 ));
               })()}
             </div>
+            </ScrollReveal>
 
             <div className="mt-12 border-t border-rule pt-8 space-y-10 text-[17px] leading-[1.72] text-ink-secondary">
               {/* Research Experience */}
+              <ScrollReveal>
               <div>
                 <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-6">
                   Research Experience
@@ -1432,22 +1546,28 @@ export default function App() {
                   ))}
                 </div>
               </div>
+              </ScrollReveal>
 
               {/* Education */}
-              <div className="border-t border-rule pt-8">
+              <ScrollReveal>
+              <div id="education" className="scroll-mt-20 md:scroll-mt-10 border-t border-rule pt-8">
                 <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
                   Education
                 </h2>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="text-[17px] font-semibold text-ink">
-                    {EDUCATION.institution}
+                    {EDUCATION.institution}{' '}
+                    <span className="font-normal italic text-accent">
+                      — {EDUCATION.distinction}
+                    </span>
                   </h3>
                   <span className="font-times text-[14px] italic text-ink-muted tabular-nums">
                     {EDUCATION.period}
                   </span>
                 </div>
                 <p className="mt-0.5 italic text-ink-secondary">
-                  {EDUCATION.degree} (Major: {EDUCATION.major}) · CGPA: {EDUCATION.cgpa}
+                  {EDUCATION.degree} (Major: {EDUCATION.major}) · CGPA: {EDUCATION.cgpa} ·{' '}
+                  <strong className="not-italic font-semibold text-ink">{EDUCATION.standing}</strong>
                 </p>
                 <p className="mt-3">{EDUCATION.labTraining}</p>
                 <p className="mt-2.5 text-[14.5px]">
@@ -1464,8 +1584,10 @@ export default function App() {
                   {EDUCATION.coursework.join(', ')}.
                 </p>
               </div>
+              </ScrollReveal>
 
               {/* Projects */}
+              <ScrollReveal>
               <div className="border-t border-rule pt-8">
                 <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
                   International Hackathon Projects
@@ -1492,8 +1614,10 @@ export default function App() {
                   ))}
                 </ul>
               </div>
+              </ScrollReveal>
 
               {/* Skills */}
+              <ScrollReveal>
               <div className="border-t border-rule pt-8">
                 <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
                   Skills &amp; Technical Tools
@@ -1507,24 +1631,26 @@ export default function App() {
                   ))}
                 </div>
               </div>
+              </ScrollReveal>
             </div>
-          </ScrollReveal>
         </div>
+        </section>
 
         {/* ================= SECTION 3: UNDERGRAD LAB GALLERY ================= */}
-        <div id="lab-gallery" className="scroll-mt-20 md:scroll-mt-8 mx-auto max-w-[1160px] px-6 sm:px-10 lg:px-14 pt-12 pb-12">
+        <section className="w-full bg-band-tint border-y border-rule/80">
+        <div id="lab-gallery" className="scroll-mt-20 md:scroll-mt-8 mx-auto max-w-[1160px] px-6 sm:px-10 lg:px-14 pt-13 pb-14">
           <ScrollReveal>
-            <div className="section-rule-draw mb-12" aria-hidden="true" />
             <div>
-              <h2 className="text-[30px] sm:text-[38px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
+              <h2 className="text-[30px] sm:text-[38px] font-bold tracking-[0.015em] text-ink">
                 Undergraduate Research Labs
               </h2>
               <p className="mt-2 text-[17px] italic text-ink-muted">
                 Quaid-i-Azam University
               </p>
+              <div className="section-rule-draw mt-5" aria-hidden="true" />
             </div>
 
-            <div className="stagger-grid mt-9 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="stagger-grid mt-9 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-6">
               {(() => {
                 const labItems = Array.from({ length: labFrameCount }, (__, j) => {
                   const k = `rf_lab_gallery_${j + 1}`;
@@ -1535,11 +1661,12 @@ export default function App() {
                         frameNum: j + 1,
                         src,
                         alt: fallback?.alt ?? `Undergraduate research lab photograph ${j + 1}`,
-                        title: `Lab Photograph ${String(j + 1).padStart(2, '0')}`,
+                        title: fallback?.label ?? `Lab Photograph ${String(j + 1).padStart(2, '0')}`,
+                        caption: fallback?.alt ?? '',
                       }
                     : null;
                 }).filter(
-                  (x): x is { frameNum: number; src: string; alt: string; title: string } => x !== null
+                  (x): x is { frameNum: number; src: string; alt: string; title: string; caption: string } => x !== null
                 );
 
                 return Array.from({ length: labFrameCount }, (_, idx) => {
@@ -1550,46 +1677,53 @@ export default function App() {
                   const overrideSrc = photos[key] ?? null;
                   const displayedSrc = overrideSrc ?? fallback?.src ?? null;
                   const altText = fallback?.alt ?? `Undergraduate research lab photograph ${frameNum}`;
+                  const labelText = fallback?.label ?? `Lab Photograph ${String(frameNum).padStart(2, '0')}`;
 
                   return (
-                    <PhotoSlot
-                      key={key}
-                      storageKey={key}
-                      alt={altText}
-                      variant={motif}
-                      aspectClass="aspect-[4/3]"
-                      label={`Add lab photo ${frameNum}`}
-                      defaultSrc={fallback?.src}
-                      value={overrideSrc}
-                      onImageChange={(val) => setPhoto(key, val)}
-                      onOpenLightbox={
-                        displayedSrc
-                          ? () => {
-                              const lbIndex = labItems.findIndex(
-                                (item) => item.frameNum === frameNum
-                              );
-                              if (lbIndex >= 0) openLightbox(labItems, lbIndex);
-                            }
-                          : undefined
-                      }
-                    />
+                    <figure key={key}>
+                      <PhotoSlot
+                        storageKey={key}
+                        alt={altText}
+                        variant={motif}
+                        aspectClass="aspect-[4/3]"
+                        label={`Add lab photo ${frameNum}`}
+                        defaultSrc={fallback?.src}
+                        value={overrideSrc}
+                        onImageChange={(val) => setPhoto(key, val)}
+                        onOpenLightbox={
+                          displayedSrc
+                            ? () => {
+                                const lbIndex = labItems.findIndex(
+                                  (item) => item.frameNum === frameNum
+                                );
+                                if (lbIndex >= 0) openLightbox(labItems, lbIndex);
+                              }
+                            : undefined
+                        }
+                      />
+                      <figcaption className="mt-2 text-[13.5px] italic text-ink-muted">
+                        {labelText}
+                      </figcaption>
+                    </figure>
                   );
                 });
               })()}
             </div>
           </ScrollReveal>
         </div>
+        </section>
 
         {/* ================= SECTION 4: ACHIEVEMENTS ================= */}
-        <div id="achievements" className="scroll-mt-20 md:scroll-mt-8 mx-auto max-w-[1060px] px-6 sm:px-10 lg:px-14 pt-12 pb-12">
+        <section className="w-full bg-white">
+        <div id="achievements" className="scroll-mt-20 md:scroll-mt-8 mx-auto max-w-[1060px] px-6 sm:px-10 lg:px-14 pt-13 pb-14">
           <ScrollReveal>
-            <div className="section-rule-draw mb-12" aria-hidden="true" />
-            <h2 className="text-[30px] sm:text-[38px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
+            <h2 className="text-[30px] sm:text-[38px] font-bold tracking-[0.015em] text-ink">
               Achievements &amp; Training
             </h2>
-            <p className="mt-2.5 text-[17px] sm:text-[17.5px] italic text-ink-muted">
+            <p className="mt-2 text-[17px] sm:text-[17.5px] italic text-ink-muted">
               Academic honors, national awards, scientific conferences, and specialized coursework.
             </p>
+            <div className="section-rule-draw mt-5" aria-hidden="true" />
 
             <div className="stagger-grid mt-9 grid grid-cols-1 sm:grid-cols-3 gap-5">
               {(() => {
@@ -1654,15 +1788,27 @@ export default function App() {
                 ));
               })()}
             </div>
+            </ScrollReveal>
 
             <div className="mt-12 border-t border-rule pt-8 space-y-10 text-[17px] leading-[1.7] text-ink-secondary">
+              <ScrollReveal>
               <div>
                 <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
                   Honors &amp; Awards
                 </h2>
                 <ul className="academic-list space-y-3">
-                  {HONORS.map((item) => (
-                    <li key={item.title}>
+                  {HONORS.map((item) => {
+                    const anchorId = item.title.includes('IELTS')
+                      ? 'honor-ielts'
+                      : item.title.includes('Olympiad')
+                        ? 'honor-olympiad'
+                        : item.title.includes('Harvard')
+                          ? 'honor-harvard'
+                          : item.title.includes('Scholarship')
+                            ? 'honor-scholarship'
+                            : undefined;
+                    return (
+                    <li key={item.title} id={anchorId} className="scroll-mt-24">
                       <strong className="font-semibold text-ink">{item.title}</strong>
                       {item.organization ? `, ${item.organization}` : ''}
                       {item.date ? ` (${item.date})` : ''}
@@ -1685,10 +1831,13 @@ export default function App() {
                         </>
                       )}
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               </div>
+              </ScrollReveal>
 
+              <ScrollReveal>
               <div className="border-t border-rule pt-8">
                 <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
                   Conferences &amp; Scientific Engagement
@@ -1719,7 +1868,9 @@ export default function App() {
                   ))}
                 </ul>
               </div>
+              </ScrollReveal>
 
+              <ScrollReveal>
               <div className="border-t border-rule pt-8">
                 <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
                   Training &amp; Courses
@@ -1750,20 +1901,22 @@ export default function App() {
                   ))}
                 </ul>
               </div>
+              </ScrollReveal>
             </div>
-          </ScrollReveal>
         </div>
+        </section>
 
         {/* ================= SECTION 5: TEACHING & TALKS ================= */}
-        <div id="teaching" className="scroll-mt-20 md:scroll-mt-8 mx-auto max-w-[1060px] px-6 sm:px-10 lg:px-14 pt-12 pb-12">
+        <section className="w-full bg-band-tint border-y border-rule/80">
+        <div id="teaching" className="scroll-mt-20 md:scroll-mt-8 mx-auto max-w-[1060px] px-6 sm:px-10 lg:px-14 pt-13 pb-14">
           <ScrollReveal>
-            <div className="section-rule-draw mb-12" aria-hidden="true" />
-            <h2 className="text-[30px] sm:text-[38px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
+            <h2 className="text-[30px] sm:text-[38px] font-bold tracking-[0.015em] text-ink">
               Teaching, Talks &amp; Service
             </h2>
-            <p className="mt-2.5 text-[17px] sm:text-[17.5px] italic text-ink-muted">
+            <p className="mt-2 text-[17px] sm:text-[17.5px] italic text-ink-muted">
               Mentoring international cohorts, academic presentations, and campus leadership.
             </p>
+            <div className="section-rule-draw mt-5" aria-hidden="true" />
 
             <div className="stagger-grid mt-9 grid grid-cols-1 sm:grid-cols-3 gap-5">
               {(() => {
@@ -1828,8 +1981,10 @@ export default function App() {
                 ));
               })()}
             </div>
+            </ScrollReveal>
 
             <div className="mt-12 border-t border-rule pt-8 space-y-10 text-[17px] leading-[1.72] text-ink-secondary">
+              <ScrollReveal>
               <div>
                 <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
                   Teaching Experience
@@ -1855,7 +2010,9 @@ export default function App() {
                   ))}
                 </p>
               </div>
+              </ScrollReveal>
 
+              <ScrollReveal>
               <div className="border-t border-rule pt-8">
                 <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
                   Presentations
@@ -1877,7 +2034,9 @@ export default function App() {
                   ))}
                 </ul>
               </div>
+              </ScrollReveal>
 
+              <ScrollReveal>
               <div className="border-t border-rule pt-8">
                 <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
                   Leadership &amp; Service
@@ -1902,20 +2061,22 @@ export default function App() {
                   ))}
                 </ul>
               </div>
+              </ScrollReveal>
             </div>
-          </ScrollReveal>
         </div>
+        </section>
 
         {/* ================= SECTION 6: HOBBY & PHOTOGRAPHY ================= */}
-        <div id="hobbies" className="scroll-mt-20 md:scroll-mt-8 mx-auto max-w-[1060px] px-6 sm:px-10 lg:px-14 pt-12 pb-12">
+        <section className="w-full bg-white">
+        <div id="hobbies" className="scroll-mt-20 md:scroll-mt-8 mx-auto max-w-[1060px] px-6 sm:px-10 lg:px-14 pt-13 pb-14">
           <ScrollReveal>
-            <div className="section-rule-draw mb-12" aria-hidden="true" />
-            <h2 className="text-[30px] sm:text-[38px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
+            <h2 className="text-[30px] sm:text-[38px] font-bold tracking-[0.015em] text-ink">
               Hobby &amp; Photography
             </h2>
-            <p className="mt-2.5 text-[17px] sm:text-[17.5px] italic text-ink-muted">
+            <p className="mt-2 text-[17px] sm:text-[17.5px] italic text-ink-muted">
               Photography, reading, visual storytelling, and the quiet moments beyond the laboratory.
             </p>
+            <div className="section-rule-draw mt-5" aria-hidden="true" />
 
             {/* Dedicated Photography gallery with 3 generated sample photographs */}
             <div className="mt-9">
@@ -1977,112 +2138,145 @@ export default function App() {
                 })}
               </div>
 
-              {/* Curated expandable photography categories (default 3 frames each + add more) */}
-              <div className="mt-12 space-y-10">
-                {[
-                  ...PHOTOGRAPHY_COLLECTIONS.map((c) => ({
-                    id: c.id,
-                    title: c.title,
-                    subtitle: c.subtitle,
-                    count: collectionCounts[c.id] ?? c.defaultCount,
-                    motifs: c.motifs,
-                    defaultPhotos: c.defaultPhotos ?? [],
-                    isCustom: false,
-                  })),
-                  ...customCategories.map((c) => ({
-                    id: c.id,
-                    title: c.title,
-                    subtitle: c.subtitle,
-                    count: c.count,
-                    motifs: ['hexagon', 'network', 'design'] as const,
-                    defaultPhotos: [] as readonly { src: string; alt: string }[],
-                    isCustom: true,
-                  })),
-                ].map((collection) => {
-                  const frames = Array.from({ length: collection.count }, (_, idx) => {
-                    const num = idx + 1;
-                    // Reuse legacy key for first 3 frames of original collections if already stored
-                    const legacyPrefix =
-                      collection.id === 'nature'
-                        ? 'nature'
-                        : collection.id === 'monuments-architecture'
-                        ? 'arch'
-                        : collection.id === 'people'
-                        ? 'people'
-                        : collection.id === 'nights-sunsets'
-                        ? 'night'
-                        : null;
-                    const primaryKey = `rf_photo_${collection.id}_${num}`;
-                    const legacyKey =
-                      legacyPrefix && num <= 3 ? `rf_photo_${legacyPrefix}_${num}` : null;
-                    const overrideSrc =
-                      photos[primaryKey] ?? (legacyKey ? photos[legacyKey] : null) ?? null;
-                    const fallback = collection.defaultPhotos[idx];
-                    const displayedSrc = overrideSrc ?? fallback?.src ?? null;
-
-                    return {
-                      key: primaryKey,
-                      alt: fallback?.alt ?? `${collection.title} photograph ${num}`,
-                      motif: collection.motifs[idx % collection.motifs.length],
-                      overrideSrc,
-                      defaultSrc: fallback?.src,
-                      displayedSrc,
-                    };
-                  });
-
-                  const viewableItems = frames
-                    .filter((f) => f.displayedSrc !== null)
-                    .map((f) => ({
-                      key: f.key,
-                      src: f.displayedSrc as string,
-                      alt: f.alt,
-                      title: collection.title,
-                    }));
+              {/* Collapsible thematic photography archive keeps focus balanced on academic sections */}
+              <div className="mt-10 pt-6 border-t border-rule/80">
+                {(() => {
+                  const allCollections = [
+                    ...PHOTOGRAPHY_COLLECTIONS.map((c) => ({
+                      id: c.id,
+                      title: c.title,
+                      subtitle: c.subtitle,
+                      count: collectionCounts[c.id] ?? c.defaultCount,
+                      motifs: c.motifs,
+                      defaultPhotos: c.defaultPhotos ?? [],
+                      isCustom: false,
+                    })),
+                    ...customCategories.map((c) => ({
+                      id: c.id,
+                      title: c.title,
+                      subtitle: c.subtitle,
+                      count: c.count,
+                      motifs: ['hexagon', 'network', 'design'] as const,
+                      defaultPhotos: [] as readonly { src: string; alt: string }[],
+                      isCustom: true,
+                    })),
+                  ];
+                  const archivePhotoCount = allCollections.reduce((sum, c) => sum + c.count, 0);
 
                   return (
-                    <div key={collection.id} className="pt-8 border-t border-rule">
-                      <div className="mb-4">
-                        <h3 className="text-[17px] font-semibold text-ink">
-                          {collection.title}
-                        </h3>
-                        <span className="text-[13px] italic text-ink-muted">
-                          {collection.subtitle}
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setShowPhotoArchive((prev) => !prev)}
+                        aria-expanded={showPhotoArchive}
+                        className="group inline-flex items-center gap-2.5 border border-ink px-4 py-2 font-times text-[15.5px] text-ink hover:bg-ink hover:text-white transition-colors cursor-pointer"
+                      >
+                        <span>
+                          {showPhotoArchive
+                            ? 'Hide full photography archive'
+                            : `View full photography archive (${archivePhotoCount} photos)`}
                         </span>
-                      </div>
+                        <ChevronDown
+                          className={`w-4 h-4 transition-transform duration-300 ${
+                            showPhotoArchive ? 'rotate-180' : ''
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </button>
 
-                      <div className="stagger-grid grid grid-cols-1 sm:grid-cols-3 gap-5">
-                        {frames.map((frame) => (
-                          <PhotoSlot
-                            key={frame.key}
-                            storageKey={frame.key}
-                            alt={frame.alt}
-                            variant={frame.motif}
-                            aspectClass="aspect-[4/3]"
-                            label="Add photo"
-                            defaultSrc={frame.defaultSrc}
-                            value={frame.overrideSrc}
-                            onImageChange={(val) => setPhoto(frame.key, val)}
-                            onOpenLightbox={
-                              frame.displayedSrc
-                                ? () => {
-                                    const lbIdx = viewableItems.findIndex(
-                                      (item) => item.key === frame.key
-                                    );
-                                    if (lbIdx >= 0) openLightbox(viewableItems, lbIdx);
-                                  }
-                                : undefined
-                            }
-                          />
-                        ))}
-                      </div>
-                    </div>
+                      {showPhotoArchive && (
+                        <div className="slide-enter mt-8 space-y-10">
+                          {allCollections.map((collection) => {
+                            const frames = Array.from({ length: collection.count }, (_, idx) => {
+                              const num = idx + 1;
+                              const legacyPrefix =
+                                collection.id === 'nature'
+                                  ? 'nature'
+                                  : collection.id === 'monuments-architecture'
+                                  ? 'arch'
+                                  : collection.id === 'people'
+                                  ? 'people'
+                                  : collection.id === 'nights-sunsets'
+                                  ? 'night'
+                                  : null;
+                              const primaryKey = `rf_photo_${collection.id}_${num}`;
+                              const legacyKey =
+                                legacyPrefix && num <= 3 ? `rf_photo_${legacyPrefix}_${num}` : null;
+                              const overrideSrc =
+                                photos[primaryKey] ?? (legacyKey ? photos[legacyKey] : null) ?? null;
+                              const fallback = collection.defaultPhotos[idx];
+                              const displayedSrc = overrideSrc ?? fallback?.src ?? null;
+
+                              return {
+                                key: primaryKey,
+                                alt: fallback?.alt ?? `${collection.title} photograph ${num}`,
+                                motif: collection.motifs[idx % collection.motifs.length],
+                                overrideSrc,
+                                defaultSrc: fallback?.src,
+                                displayedSrc,
+                              };
+                            });
+
+                            const viewableItems = frames
+                              .filter((f) => f.displayedSrc !== null)
+                              .map((f) => ({
+                                key: f.key,
+                                src: f.displayedSrc as string,
+                                alt: f.alt,
+                                title: collection.title,
+                              }));
+
+                            return (
+                              <div key={collection.id} className="pt-8 border-t border-rule">
+                                <div className="mb-4">
+                                  <h3 className="text-[17px] font-semibold text-ink">
+                                    {collection.title}
+                                  </h3>
+                                  <span className="text-[13px] italic text-ink-muted">
+                                    {collection.subtitle}
+                                  </span>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                                  {frames.map((frame) => (
+                                    <PhotoSlot
+                                      key={frame.key}
+                                      storageKey={frame.key}
+                                      alt={frame.alt}
+                                      variant={frame.motif}
+                                      aspectClass="aspect-[4/3]"
+                                      label="Add photo"
+                                      defaultSrc={frame.defaultSrc}
+                                      value={frame.overrideSrc}
+                                      onImageChange={(val) => setPhoto(frame.key, val)}
+                                      onOpenLightbox={
+                                        frame.displayedSrc
+                                          ? () => {
+                                              const lbIdx = viewableItems.findIndex(
+                                                (item) => item.key === frame.key
+                                              );
+                                              if (lbIdx >= 0) openLightbox(viewableItems, lbIdx);
+                                            }
+                                          : undefined
+                                      }
+                                    />
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </>
                   );
-                })}
+                })()}
               </div>
             </div>
+            </ScrollReveal>
 
             <div className="mt-12 border-t border-rule pt-8 space-y-10 text-[17px] leading-[1.72] text-ink-secondary">
               {/* Travelling, Riding, Badminton & Exploring */}
+              <ScrollReveal>
               <div>
                 <h2 className="text-[17px] font-semibold uppercase tracking-[0.02em] underline text-ink mb-4">
                   Travelling, Riding, Badminton &amp; Exploring
@@ -2201,17 +2395,18 @@ export default function App() {
                   </p>
                 </div>
               </div>
+              </ScrollReveal>
             </div>
-          </ScrollReveal>
         </div>
+        </section>
 
         {/* ================= SECTION 7: CV ================= */}
-        <div id="cv" className="scroll-mt-20 md:scroll-mt-8 mx-auto max-w-[1060px] px-6 sm:px-10 lg:px-14 pt-12 pb-16">
+        <section className="w-full bg-band-tint border-t border-rule/80">
+        <div id="cv" className="scroll-mt-20 md:scroll-mt-8 mx-auto max-w-[1060px] px-6 sm:px-10 lg:px-14 pt-13 pb-12">
           <ScrollReveal>
-            <div className="section-rule-draw mb-12" aria-hidden="true" />
-            <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-4 pb-6 border-b border-rule">
+            <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-4 pb-5">
               <div>
-                <h2 className="text-[30px] sm:text-[38px] font-bold tracking-[0.015em] text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
+                <h2 className="text-[30px] sm:text-[38px] font-bold tracking-[0.015em] text-ink">
                   Curriculum Vitae
                 </h2>
                 <p className="mt-1.5 text-[16.5px] italic text-ink-muted">
@@ -2238,13 +2433,16 @@ export default function App() {
                 </a>
               </div>
             </div>
+            <div className="section-rule-draw" aria-hidden="true" />
 
             <CvPdfViewer src={CV_PDF_PATH} downloadName="Rubab_Fawad_CV.pdf" />
           </ScrollReveal>
         </div>
+        </section>
       </main>
 
       {/* Clean single-page academic footer */}
+      <div className="w-full bg-band-tint">
       <footer className="mx-auto w-full max-w-[1060px] px-6 sm:px-10 lg:px-14 pt-4 pb-14">
         <div className="border-t-2 border-ink pt-6 flex flex-wrap items-center justify-between gap-4 font-times text-[16px] text-ink-muted">
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -2282,6 +2480,7 @@ export default function App() {
         </div>
       </footer>
       </div>
+      </div>
 
       {/* Subtle floating Back-to-Top navigation button */}
       <button
@@ -2303,7 +2502,7 @@ export default function App() {
       {/* Minimalist fullscreen lightbox viewer for Hobby photography & Lab gallery */}
       {lightboxIndex !== null && lightboxItems && lightboxItems[lightboxIndex] && (
         <div
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/90 p-4 sm:p-8"
+          className="lightbox-backdrop fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/92 p-4 sm:p-8"
           onClick={() => {
             setLightboxIndex(null);
             setLightboxItems(null);
@@ -2312,6 +2511,13 @@ export default function App() {
           aria-modal="true"
           aria-label="Image viewer"
         >
+          <div
+            className="absolute top-5 left-5 font-mono text-[12px] tracking-[0.06em] text-white/70 tabular-nums"
+            aria-live="polite"
+          >
+            {lightboxIndex + 1} / {lightboxItems.length}
+          </div>
+
           <button
             type="button"
             onClick={() => {
@@ -2319,7 +2525,7 @@ export default function App() {
               setLightboxItems(null);
             }}
             aria-label="Close photograph"
-            className="absolute top-5 right-5 p-2 text-white/80 hover:text-white transition-colors cursor-pointer"
+            className="absolute top-4 right-4 p-2 text-white/80 hover:text-white transition-colors cursor-pointer"
           >
             <X className="w-6 h-6" />
           </button>
@@ -2333,9 +2539,9 @@ export default function App() {
               src={lightboxItems[lightboxIndex].src}
               alt={lightboxItems[lightboxIndex].alt}
               referrerPolicy="no-referrer"
-              className={`slide-enter max-h-[75vh] w-auto object-contain ${lightboxItems[lightboxIndex].lightBg ? 'bg-white' : ''}`}
+              className={`lightbox-image-enter max-h-[75vh] w-auto object-contain shadow-2xl ${lightboxItems[lightboxIndex].lightBg ? 'bg-white' : ''}`}
             />
-            <div className="mt-4 w-full flex items-center justify-between gap-4 text-white/90">
+            <div className="mt-5 w-full flex items-center justify-between gap-4 text-white/90">
               {lightboxItems.length > 1 ? (
                 <button
                   type="button"
@@ -2346,7 +2552,7 @@ export default function App() {
                     )
                   }
                   aria-label="Previous photograph"
-                  className="p-2 text-white/75 hover:text-white transition-colors cursor-pointer"
+                  className="p-2 text-white/75 hover:text-white hover:-translate-x-0.5 transition-all cursor-pointer"
                 >
                   <ArrowLeft className="w-5 h-5" />
                 </button>
@@ -2354,11 +2560,11 @@ export default function App() {
                 <span className="w-9" />
               )}
               <div className="text-center">
-                <p className="font-serif text-lg">
+                <p className="font-times text-lg">
                   {lightboxItems[lightboxIndex].title}
                 </p>
                 {lightboxItems[lightboxIndex].caption && (
-                  <p className="font-serif text-sm italic text-white/70">
+                  <p className="font-times text-sm italic text-white/75 mt-0.5">
                     {lightboxItems[lightboxIndex].caption}
                   </p>
                 )}
@@ -2370,7 +2576,7 @@ export default function App() {
                     setLightboxIndex((lightboxIndex + 1) % lightboxItems.length)
                   }
                   aria-label="Next photograph"
-                  className="p-2 text-white/75 hover:text-white transition-colors cursor-pointer"
+                  className="p-2 text-white/75 hover:text-white hover:translate-x-0.5 transition-all cursor-pointer"
                 >
                   <ArrowRight className="w-5 h-5" />
                 </button>

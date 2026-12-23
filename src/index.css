@@ -13,6 +13,7 @@
   --color-ink-secondary: #24364a;
   --color-ink-muted: #526275;
   --color-rule: #d5dce4;
+  --color-band-tint: #eef3f8;
   --color-sidebar: #132e4f;
   --color-sidebar-rule: #29486e;
   --color-accent: #7a1f33;
@@ -182,26 +183,93 @@
   background-size: 100% 1.5px;
 }
 
-/* Left-to-right animated section divider inside ScrollReveal */
+/* Subtle heading accent rule draw (replaces redundant double top border) */
 .section-rule-draw {
-  height: 1px;
+  height: 2px;
   width: 100%;
-  background-color: #d5dce4;
+  background: linear-gradient(90deg, #7a1f33 0%, #7a1f33 14%, #d5dce4 45%, rgba(213, 220, 228, 0.25) 100%);
   transform-origin: left center;
   transform: scaleX(0);
-  transition: transform 780ms cubic-bezier(0.22, 1, 0.36, 1) 80ms;
+  transition: transform 860ms cubic-bezier(0.22, 1, 0.36, 1) 90ms;
 }
 
 .reveal-block.is-visible .section-rule-draw {
   transform: scaleX(1);
 }
 
-/* Gentle staggered entrance for gallery frames */
+/* Smooth backdrop fade and gentle scale for photo lightbox */
+@keyframes backdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lightboxScale {
+  from {
+    opacity: 0;
+    transform: scale(0.965) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.lightbox-backdrop {
+  animation: backdropFade 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.lightbox-image-enter {
+  animation: lightboxScale 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Calm pulsing halo for the upcoming Graduate Studies timeline node */
+@keyframes softPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+.timeline-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: softPulse 2.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Smooth draw for the timeline horizon line */
+@keyframes drawAxis {
+  from {
+    stroke-dashoffset: 840;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.timeline-axis-draw {
+  stroke-dasharray: 840;
+  stroke-dashoffset: 840;
+  transition: stroke-dashoffset 1150ms cubic-bezier(0.22, 1, 0.36, 1) 100ms;
+}
+
+.timeline-axis-draw.is-drawn {
+  stroke-dashoffset: 0;
+}
+
+/* Gentle staggered entrance for gallery frames & scholarly lists */
 .reveal-block .stagger-grid > * {
   opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 540ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 540ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(16px);
+  transition: opacity 560ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .reveal-block.is-visible .stagger-grid > * {
@@ -209,14 +277,18 @@
   transform: translateY(0);
 }
 
-.reveal-block.is-visible .stagger-grid > *:nth-child(1) { transition-delay: 60ms; }
-.reveal-block.is-visible .stagger-grid > *:nth-child(2) { transition-delay: 120ms; }
-.reveal-block.is-visible .stagger-grid > *:nth-child(3) { transition-delay: 180ms; }
-.reveal-block.is-visible .stagger-grid > *:nth-child(4) { transition-delay: 240ms; }
-.reveal-block.is-visible .stagger-grid > *:nth-child(5) { transition-delay: 300ms; }
-.reveal-block.is-visible .stagger-grid > *:nth-child(6) { transition-delay: 360ms; }
-.reveal-block.is-visible .stagger-grid > *:nth-child(7) { transition-delay: 420ms; }
-.reveal-block.is-visible .stagger-grid > *:nth-child(8) { transition-delay: 480ms; }
+.reveal-block.is-visible .stagger-grid > *:nth-child(1) { transition-delay: 50ms; }
+.reveal-block.is-visible .stagger-grid > *:nth-child(2) { transition-delay: 105ms; }
+.reveal-block.is-visible .stagger-grid > *:nth-child(3) { transition-delay: 160ms; }
+.reveal-block.is-visible .stagger-grid > *:nth-child(4) { transition-delay: 215ms; }
+.reveal-block.is-visible .stagger-grid > *:nth-child(5) { transition-delay: 270ms; }
+.reveal-block.is-visible .stagger-grid > *:nth-child(6) { transition-delay: 325ms; }
+.reveal-block.is-visible .stagger-grid > *:nth-child(7) { transition-delay: 380ms; }
+.reveal-block.is-visible .stagger-grid > *:nth-child(8) { transition-delay: 435ms; }
+.reveal-block.is-visible .stagger-grid > *:nth-child(9) { transition-delay: 490ms; }
+.reveal-block.is-visible .stagger-grid > *:nth-child(10) { transition-delay: 545ms; }
+.reveal-block.is-visible .stagger-grid > *:nth-child(11) { transition-delay: 600ms; }
+.reveal-block.is-visible .stagger-grid > *:nth-child(12) { transition-delay: 655ms; }
 
 @media (prefers-reduced-motion: reduce) {
   .reveal-block,
@@ -230,8 +302,15 @@
     transition: none;
   }
   .hero-fade,
-  .slide-enter {
+  .slide-enter,
+  .lightbox-backdrop,
+  .lightbox-image-enter,
+  .timeline-pulse {
     animation: none;
+  }
+  .timeline-axis-draw {
+    stroke-dashoffset: 0;
+    transition: none;
   }
 }
 
@@ -249,6 +328,12 @@
   }
   .section-rule-draw {
     transform: scaleX(1) !important;
+  }
+  .timeline-axis-draw {
+    stroke-dashoffset: 0 !important;
+  }
+  .timeline-pulse {
+    display: none !important;
   }
   a {
     color: #0f2a4a !important;
