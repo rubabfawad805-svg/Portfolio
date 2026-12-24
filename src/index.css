@@ -2,7 +2,6 @@
 
 @theme {
   --font-serif: "Times New Roman", Times, Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
   /* Strict 2-color scholarly palette on crisp white: Deep Oxford Navy + Deep Burgundy */
@@ -10,9 +9,9 @@
   --color-surface: #ffffff;
   --color-surface-muted: #f4f6f9;
   --color-ink: #0f2a4a;
-  --color-ink-secondary: #24364a;
-  --color-ink-muted: #526275;
-  --color-rule: #d5dce4;
+  --color-ink-secondary: #1f3349;
+  --color-ink-muted: #46576b;
+  --color-rule: #d0d8e2;
   --color-band-tint: #eef3f8;
   --color-sidebar: #132e4f;
   --color-sidebar-rule: #29486e;
@@ -27,6 +26,8 @@
     background-color: #ffffff;
     color: #0f2a4a;
     font-family: "Times New Roman", Times, Georgia, serif;
+    font-kerning: normal;
+    font-variant-ligatures: common-ligatures;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -35,6 +36,20 @@
     background-color: #ffffff;
     color: #0f2a4a;
     overflow-x: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  img {
+    -webkit-user-drag: none;
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
   }
 
   a {
@@ -66,7 +81,7 @@
   font-family: "Times New Roman", Times, Georgia, serif;
 }
 
-/* Classic scholarly square bullet in Oxford Navy */
+/* Classic scholarly square bullet in Deep Burgundy */
 .academic-list {
   list-style: none;
   padding-left: 0;
@@ -74,17 +89,31 @@
 
 .academic-list > li {
   position: relative;
-  padding-left: 1.15rem;
+  padding-left: 1.25rem;
 }
 
 .academic-list > li::before {
   content: "";
   position: absolute;
   left: 0.1rem;
-  top: 0.62em;
-  width: 4.5px;
-  height: 4.5px;
+  top: 0.68em;
+  width: 5px;
+  height: 5px;
   background-color: #7a1f33;
+}
+
+/* Unified scholarly subsection heading with crisp Deep Burgundy left accent mark */
+.subhead-accent {
+  position: relative;
+  padding-left: 0.85rem;
+  border-left: 3px solid #7a1f33;
+  font-family: "Times New Roman", Times, Georgia, serif;
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  color: #0f2a4a;
+  line-height: 1.28;
 }
 
 /* Subtle section & scroll reveal */
@@ -337,5 +366,9 @@
   }
   a {
     color: #0f2a4a !important;
+  }
+  .print-protected-media {
+    filter: blur(18px) !important;
+    opacity: 0.2 !important;
   }
 }

@@ -3,17 +3,13 @@ import { Maximize2 } from 'lucide-react';
 import { MolecularMotif } from './MolecularMotif';
 
 interface PhotoSlotProps {
-  storageKey: string;
   alt: string;
   variant: 'portrait' | 'abstract' | 'hexagon' | 'biphenyl' | 'network' | 'reading' | 'design' | 'puzzles';
   aspectClass?: string;
-  label?: string;
   grayscale?: boolean;
   fit?: 'cover' | 'contain';
   priority?: boolean;
   defaultSrc?: string;
-  value?: string | null;
-  onImageChange?: (dataUrl: string | null) => void;
   onOpenLightbox?: () => void;
 }
 
@@ -25,11 +21,10 @@ export const PhotoSlot: React.FC<PhotoSlotProps> = ({
   fit = 'cover',
   priority = false,
   defaultSrc,
-  value,
   onOpenLightbox,
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
-  const displayedSrc = value ?? (!imgFailed ? defaultSrc ?? null : null);
+  const displayedSrc = !imgFailed ? defaultSrc ?? null : null;
   const isInteractive = Boolean(onOpenLightbox && displayedSrc);
 
   const handleActivate = () => {
@@ -49,6 +44,8 @@ export const PhotoSlot: React.FC<PhotoSlotProps> = ({
           : ''
       }`}
       onClick={handleActivate}
+      onContextMenu={(e) => e.preventDefault()}
+      onDragStart={(e) => e.preventDefault()}
       onKeyDown={(e) => {
         if (isInteractive && (e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault();
@@ -63,11 +60,12 @@ export const PhotoSlot: React.FC<PhotoSlotProps> = ({
             alt={alt}
             loading={priority ? 'eager' : 'lazy'}
             decoding="async"
+            draggable={false}
             referrerPolicy="no-referrer"
-            onError={() => {
-              if (!value) setImgFailed(true);
-            }}
-            className={`h-full w-full ${fit === 'contain' ? 'object-contain' : 'object-cover'} object-center ${
+            onError={() => setImgFailed(true)}
+            onContextMenu={(e) => e.preventDefault()}
+            onDragStart={(e) => e.preventDefault()}
+            className={`print-protected-media pointer-events-none select-none h-full w-full ${fit === 'contain' ? 'object-contain' : 'object-cover'} object-center ${
               grayscale ? 'grayscale contrast-[1.03]' : ''
             } ${
               isInteractive
@@ -75,10 +73,20 @@ export const PhotoSlot: React.FC<PhotoSlotProps> = ({
                 : ''
             }`}
           />
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none select-none absolute bottom-1.5 left-2.5 font-times text-[10.5px] tracking-[0.04em] ${
+              fit === 'contain'
+                ? 'text-ink/45'
+                : 'text-white/80 [text-shadow:0_1px_3px_rgba(0,0,0,0.72)]'
+            }`}
+          >
+            © Rubab Fawad
+          </span>
           {isInteractive && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-ink/85 text-white shadow-sm opacity-0 translate-y-1.5 scale-90 transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-100 group-hover:translate-y-0 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:scale-100"
+              className="pointer-events-none absolute bottom-2.5 right-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full bg-ink/90 text-white ring-1 ring-white/40 shadow-md opacity-0 translate-y-1.5 scale-90 transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-100 group-hover:translate-y-0 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:scale-100"
             >
               <Maximize2 className="w-3.5 h-3.5" />
             </span>

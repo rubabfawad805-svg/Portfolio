@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy, X } from 'lucide-react';
 import { PublicationItem } from '../data/portfolioData';
 
@@ -10,20 +10,46 @@ interface BibtexModalProps {
 export const BibtexModal: React.FC<BibtexModalProps> = ({ publication, onClose }) => {
   const [format, setFormat] = useState<'bibtex' | 'apa'>('bibtex');
   const [copied, setCopied] = useState(false);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (!publication) return;
     setFormat('bibtex');
     setCopied(false);
+    const prevFocused = document.activeElement as HTMLElement | null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    closeBtnRef.current?.focus();
+
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || !dialogRef.current.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last || !dialogRef.current.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', handleKey);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKey);
+      prevFocused?.focus?.();
     };
   }, [publication, onClose]);
 
@@ -50,6 +76,7 @@ export const BibtexModal: React.FC<BibtexModalProps> = ({ publication, onClose }
       aria-labelledby="bibtex-modal-title"
     >
       <div
+        ref={dialogRef}
         className="lightbox-image-enter w-full max-w-2xl bg-white border border-rule shadow-xl p-6 sm:p-8 font-times"
         onClick={(e) => e.stopPropagation()}
       >
@@ -63,6 +90,7 @@ export const BibtexModal: React.FC<BibtexModalProps> = ({ publication, onClose }
             </p>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label="Close citation dialog"

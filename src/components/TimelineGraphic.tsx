@@ -21,7 +21,7 @@ const MILESTONES: Milestone[] = [
     labelAbove: [],
     yearOrTag: '2022',
     subLines: ['Quaid-i-Azam', 'University'],
-    detail: 'Sep 2022 — Began Bachelor of Science in Chemistry (Organic Chemistry) at QAU, Islamabad — Pakistan’s top-ranked public research university (QS World University Rankings).',
+    detail: 'Sep 2022 — Began Bachelor of Science in Chemistry (Organic Chemistry) at QAU, Islamabad.',
     targetId: 'education',
     actionLabel: 'See education',
   },
@@ -43,7 +43,7 @@ const MILESTONES: Milestone[] = [
     labelAbove: ['2nd Rank National', 'Chemistry Olympiad'],
     yearOrTag: 'Feb 2026',
     subLines: ['99/100 · Gold Award'],
-    detail: 'Feb 2026 — Placed 2nd nationwide in the National Chemistry Olympiad Batch-I and held the HEC Merit Scholarship alongside the PM Youth Laptop.',
+    detail: 'Feb 2026 — Placed 2nd nationwide in the National Chemistry Olympiad Batch-I and received the HEC Merit Scholarship and PM Youth Laptop.',
     targetId: 'honor-olympiad',
     actionLabel: 'See Olympiad',
   },
@@ -51,10 +51,10 @@ const MILESTONES: Milestone[] = [
     id: 'insilico',
     x: 492,
     stemEndY: 368,
-    labelAbove: ['CADD & Multiomics', 'Research Intern'],
+    labelAbove: ['CADD & Multiomics', 'Internships'],
     yearOrTag: 'Jan – Jul 2026',
-    subLines: ['The Insilico Lab', '5QCU & Nanomedicine'],
-    detail: 'Jan–Jul 2026 — Virtual screening with AlphaFold3 & AutoDock Vina (−8.2 kcal/mol) and carbon-dot nanomedicine review.',
+    subLines: ['Multiomics (Jan–Jul)', 'Insilico Lab (Apr)'],
+    detail: 'Completed internships at Multiomics Global Research Community (Jan–Jul 2026, carbon-dot nanomedicine review) and The Insilico Lab (Apr 2026, 3 weeks — AlphaFold3 & AutoDock Vina screening, −8.2 kcal/mol).',
     targetId: 'research',
     actionLabel: 'See research',
   },
@@ -65,7 +65,7 @@ const MILESTONES: Milestone[] = [
     labelAbove: ['First-Author Paper', '& B.S. Graduation'],
     yearOrTag: '2026',
     subLines: ['Elsevier · Q1 (IF 5.2)', 'CGPA 3.6 / 4.0'],
-    detail: '2026 — First-author review in Journal of Drug Delivery Science and Technology; completed B.S. Chemistry at QAU (3rd Position, Organic Chemistry Section).',
+    detail: '2026 — First-author review in Journal of Drug Delivery Science and Technology; completed B.S. in Chemistry (3rd Position, Organic Chemistry Section).',
     targetId: 'publications',
     actionLabel: 'See publication',
   },
@@ -208,8 +208,8 @@ export const TimelineGraphic: React.FC = () => {
                 aria-label={`${m.yearOrTag ?? ''} ${m.labelAbove.join(' ')}`.trim()}
                 aria-pressed={isSelected}
                 style={{
-                  opacity: inView ? 1 : 0,
-                  transition: `opacity 520ms cubic-bezier(0.22, 1, 0.36, 1) ${140 + idx * 80}ms`,
+                  opacity: inView ? (selectedId && !isSelected ? 0.65 : 1) : 0,
+                  transition: `opacity 320ms cubic-bezier(0.22, 1, 0.36, 1) ${inView && selectedId ? '0ms' : `${140 + idx * 80}ms`}`,
                 }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -227,10 +227,10 @@ export const TimelineGraphic: React.FC = () => {
                     key={line}
                     x={m.x + 10}
                     y={214 + i * 16}
-                    fill={isSelected ? '#ffffff' : '#f2f6fa'}
+                    fill={isSelected ? '#ffffff' : '#f4f7fb'}
                     fontFamily="Times New Roman, Times, Georgia, serif"
-                    fontSize="13"
-                    fontWeight="600"
+                    fontSize="13.5"
+                    fontWeight={isSelected ? '700' : '600'}
                   >
                     {line}
                   </text>
@@ -242,10 +242,10 @@ export const TimelineGraphic: React.FC = () => {
                   y1={189}
                   x2={m.x}
                   y2={m.stemEndY - 6}
-                  stroke="#ffffff"
-                  strokeWidth={isSelected ? 2 : 1.15}
+                  stroke={isSelected ? '#f7d5dc' : '#ffffff'}
+                  strokeWidth={isSelected ? 2.2 : 1.15}
                   strokeOpacity={isSelected ? 1 : 0.72}
-                  style={{ transition: 'stroke-width 200ms ease, stroke-opacity 200ms ease' }}
+                  style={{ transition: 'stroke 200ms ease, stroke-width 200ms ease, stroke-opacity 200ms ease' }}
                 />
 
                 {/* Calm pulse on the upcoming "Next" node when unselected */}
@@ -259,15 +259,15 @@ export const TimelineGraphic: React.FC = () => {
                   />
                 )}
 
-                {/* Top dot on horizontal axis with crisp Burgundy active halo */}
+                {/* Top dot on horizontal axis with brighter Burgundy-rose active halo */}
                 {isSelected && (
                   <circle
                     cx={m.x}
                     cy={182}
-                    r={12}
-                    fill="#7a1f33"
-                    fillOpacity="0.32"
-                    stroke="#7a1f33"
+                    r={13}
+                    fill="#c84360"
+                    fillOpacity="0.34"
+                    stroke="#f2a2b4"
                     strokeWidth="2"
                   />
                 )}
@@ -275,9 +275,9 @@ export const TimelineGraphic: React.FC = () => {
                   cx={m.x}
                   cy={182}
                   r={isSelected ? 7.5 : 6}
-                  fill={isSelected ? '#7a1f33' : '#ffffff'}
+                  fill={isSelected ? '#b3304c' : '#ffffff'}
                   stroke={isSelected ? '#ffffff' : 'none'}
-                  strokeWidth={isSelected ? 1.5 : 0}
+                  strokeWidth={isSelected ? 1.8 : 0}
                   fillOpacity={isSelected ? 1 : 0.96}
                   style={{ transition: 'r 220ms cubic-bezier(0.22, 1, 0.36, 1), fill 220ms ease' }}
                 />
@@ -287,11 +287,11 @@ export const TimelineGraphic: React.FC = () => {
                   cx={m.x}
                   cy={m.stemEndY}
                   r={isSelected ? 7 : 6}
-                  fill={isSelected ? '#ffffff' : 'none'}
-                  stroke="#ffffff"
-                  strokeWidth="1.4"
-                  strokeOpacity="0.88"
-                  style={{ transition: 'r 220ms ease, fill 220ms ease' }}
+                  fill={isSelected ? '#f7d5dc' : 'none'}
+                  stroke={isSelected ? '#b3304c' : '#ffffff'}
+                  strokeWidth={isSelected ? 2 : 1.4}
+                  strokeOpacity={isSelected ? 1 : 0.88}
+                  style={{ transition: 'r 220ms ease, fill 220ms ease, stroke 220ms ease' }}
                 />
 
                 {/* Year / label underneath lower circle */}
@@ -315,7 +315,7 @@ export const TimelineGraphic: React.FC = () => {
                     x={m.x}
                     y={m.stemEndY + 41 + i * 15}
                     textAnchor="middle"
-                    fill="#d7e1ed"
+                    fill="#e4ebf3"
                     fontFamily="Times New Roman, Times, Georgia, serif"
                     fontSize="14"
                   >
@@ -328,26 +328,39 @@ export const TimelineGraphic: React.FC = () => {
         </svg>
       </div>
 
-      <figcaption className="mt-3 min-h-[1.6rem] flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 font-times text-[15px] text-ink-muted">
+      <figcaption className="mt-4 min-h-[3.2rem] font-times text-[16px] leading-[1.6] text-ink-muted">
         {active ? (
-          <div key={active.id} className="slide-enter flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 w-full">
-            <span className="text-ink-secondary">{active.detail}</span>
+          <div
+            key={active.id}
+            className="slide-enter flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-rule border-l-[3px] border-l-accent px-4 py-3 shadow-xs"
+          >
+            <div className="space-y-0.5">
+              <p className="text-[14.5px] font-bold tracking-[0.02em] text-accent">
+                {active.yearOrTag}
+                {active.labelAbove.length > 0 ? ` — ${active.labelAbove.join(' ')}` : active.subLines ? ` — ${active.subLines.join(' ')}` : ''}
+              </p>
+              <p className="text-[16px] text-ink leading-[1.58]">
+                {active.detail}
+              </p>
+            </div>
             {active.targetId && active.actionLabel && (
               <button
                 type="button"
                 onClick={() => jumpToTarget(active.targetId!)}
-                className="inline-flex items-center gap-1 shrink-0 text-accent font-semibold hover:text-ink transition-colors cursor-pointer group/jump"
+                className="inline-flex items-center gap-1.5 shrink-0 text-[15px] text-accent font-bold hover:text-ink transition-colors cursor-pointer group/jump self-start sm:self-center"
               >
                 <span>{active.actionLabel}</span>
                 <ArrowRight
-                  className="w-3.5 h-3.5 transition-transform duration-200 group-hover/jump:translate-x-0.5"
+                  className="w-4 h-4 transition-transform duration-200 group-hover/jump:translate-x-0.5"
                   aria-hidden="true"
                 />
               </button>
             )}
           </div>
         ) : (
-          <span>Select any milestone on the timeline to inspect details and jump to its section.</span>
+          <span className="print:hidden text-[15.5px] italic text-ink-muted">
+            Select any milestone on the timeline to inspect details and jump to its section.
+          </span>
         )}
       </figcaption>
     </figure>

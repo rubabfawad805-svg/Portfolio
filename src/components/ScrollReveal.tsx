@@ -28,7 +28,7 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
           observer.disconnect();
         }
       },
-      { rootMargin: '0px 0px -48px 0px', threshold: 0.04 }
+      { rootMargin: '0px 0px 80px 0px', threshold: 0.01 }
     );
 
     observer.observe(node);

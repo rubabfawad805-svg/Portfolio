@@ -31,12 +31,35 @@ export const CvPdfViewer: React.FC<CvPdfViewerProps> = ({
   downloadName = 'Rubab_Fawad_CV.pdf',
 }) => {
   const [pages, setPages] = useState<RenderedPage[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [shouldLoad, setShouldLoad] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [zoomPct, setZoomPct] = useState(100);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const activeTaskRef = useRef<pdfjsLib.PDFDocumentLoadingTask | null>(null);
 
   useEffect(() => {
+    if (shouldLoad) return;
+    const node = containerRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setShouldLoad(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setShouldLoad(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '320px 0px', threshold: 0.01 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [shouldLoad]);
+
+  useEffect(() => {
+    if (!shouldLoad) return;
     let cancelled = false;
 
     async function renderPdf() {
@@ -130,11 +153,34 @@ export const CvPdfViewer: React.FC<CvPdfViewerProps> = ({
         activeTaskRef.current = null;
       }
     };
-  }, [src]);
+  }, [src, shouldLoad]);
+
+  if (!shouldLoad) {
+    return (
+      <div
+        ref={containerRef}
+        className="mt-8 w-full min-h-[360px] border border-rule bg-surface-muted flex flex-col items-center justify-center gap-4 p-10 text-ink-muted font-times"
+      >
+        <p className="text-[16.5px] text-ink-secondary">
+          Curriculum Vitae preview loads automatically as you scroll here.
+        </p>
+        <button
+          type="button"
+          onClick={() => setShouldLoad(true)}
+          className="border border-ink bg-white px-5 py-2 text-[15.5px] text-ink hover:bg-ink hover:text-white transition-colors cursor-pointer"
+        >
+          Load CV preview now
+        </button>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
-      <div className="mt-8 w-full min-h-[420px] border border-rule bg-surface-muted flex flex-col items-center justify-center gap-3 p-10 text-ink-muted font-times">
+      <div
+        ref={containerRef}
+        className="mt-8 w-full min-h-[420px] border border-rule bg-surface-muted flex flex-col items-center justify-center gap-3 p-10 text-ink-muted font-times"
+      >
         <Loader2 className="w-6 h-6 animate-spin text-accent" aria-hidden="true" />
         <p className="text-[16px]">Loading Curriculum Vitae…</p>
       </div>
@@ -173,7 +219,7 @@ export const CvPdfViewer: React.FC<CvPdfViewerProps> = ({
   return (
     <div className="mt-8 w-full bg-surface-muted/70 border border-rule">
       {/* Compact zoom toolbar */}
-      <div className="print:hidden flex items-center justify-between gap-4 border-b border-rule bg-white px-4 py-2.5 font-times text-[14px] text-ink-secondary">
+      <div className="print:hidden flex items-center justify-between gap-4 border-b border-rule bg-white px-4 py-2.5 font-times text-[15px] text-ink-secondary">
         <span className="tabular-nums">
           {pages.length} {pages.length === 1 ? 'page' : 'pages'}
         </span>
@@ -183,11 +229,11 @@ export const CvPdfViewer: React.FC<CvPdfViewerProps> = ({
             onClick={() => setZoomPct((z) => Math.max(75, z - 15))}
             disabled={zoomPct <= 75}
             aria-label="Zoom out CV"
-            className="inline-flex h-7 w-7 items-center justify-center border border-rule text-ink hover:border-accent hover:text-accent disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default"
+            className="inline-flex h-8 w-8 items-center justify-center border border-rule text-ink hover:border-accent hover:text-accent disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default"
           >
             <Minus className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
-          <span className="w-12 text-center font-mono text-[12px] text-ink tabular-nums">
+          <span className="w-12 text-center font-mono text-[12.5px] text-ink tabular-nums">
             {zoomPct}%
           </span>
           <button
@@ -195,7 +241,7 @@ export const CvPdfViewer: React.FC<CvPdfViewerProps> = ({
             onClick={() => setZoomPct((z) => Math.min(175, z + 15))}
             disabled={zoomPct >= 175}
             aria-label="Zoom in CV"
-            className="inline-flex h-7 w-7 items-center justify-center border border-rule text-ink hover:border-accent hover:text-accent disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default"
+            className="inline-flex h-8 w-8 items-center justify-center border border-rule text-ink hover:border-accent hover:text-accent disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
@@ -205,7 +251,7 @@ export const CvPdfViewer: React.FC<CvPdfViewerProps> = ({
               onClick={() => setZoomPct(100)}
               aria-label="Reset CV zoom"
               title="Reset zoom"
-              className="ml-1 inline-flex h-7 items-center gap-1 border border-rule px-2 text-[13px] text-ink-secondary hover:border-accent hover:text-accent transition-colors cursor-pointer"
+              className="ml-1 inline-flex h-8 items-center gap-1 border border-rule px-2.5 text-[13.5px] text-ink-secondary hover:border-accent hover:text-accent transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" aria-hidden="true" />
               <span>Reset</span>
@@ -227,12 +273,16 @@ export const CvPdfViewer: React.FC<CvPdfViewerProps> = ({
           <div
             className="relative w-full bg-white border border-rule shadow-sm overflow-hidden"
             style={{ aspectRatio: `${page.aspectRatio}` }}
+            onContextMenu={(e) => e.preventDefault()}
+            onDragStart={(e) => e.preventDefault()}
           >
             <img
               src={page.dataUrl}
               alt={`Rubab Fawad Curriculum Vitae — Page ${page.pageNumber}`}
-              className="block w-full h-full object-contain select-none"
+              className="pointer-events-none block w-full h-full object-contain select-none"
               draggable={false}
+              onContextMenu={(e) => e.preventDefault()}
+              onDragStart={(e) => e.preventDefault()}
             />
             {page.links.map((link) => (
               <a
@@ -252,7 +302,7 @@ export const CvPdfViewer: React.FC<CvPdfViewerProps> = ({
               />
             ))}
           </div>
-          <figcaption className="mt-2.5 text-center font-times text-[14px] text-ink-muted tabular-nums">
+          <figcaption className="mt-2.5 text-center font-times text-[14.5px] text-ink-secondary tabular-nums">
             Page {page.pageNumber} of {pages.length}
           </figcaption>
         </figure>
